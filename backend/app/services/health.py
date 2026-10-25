@@ -80,7 +80,7 @@ class HealthChecker:
         try:
             result = await self.db.execute(__import__("sqlalchemy").text("SELECT 1"))
             result.scalar()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return ComponentStatus(
                 name="db",
                 status="down",
@@ -111,7 +111,7 @@ class HealthChecker:
                     status="unknown",
                     detail="client has no ping()",
                 )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return ComponentStatus(
                 name="redis",
                 status="down",

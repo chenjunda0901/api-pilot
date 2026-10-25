@@ -275,7 +275,7 @@ def _pre_script_in_subprocess(
 
         try:
             ctx.eval(args["script"])
-        except Exception as e:  # noqa: BLE001 — 用户JS脚本可能抛出任意异常
+        except Exception as e:
             result_queue.put(
                 {
                     "success": False,
@@ -284,7 +284,7 @@ def _pre_script_in_subprocess(
                     "script_error": "\n".join(
                         console_errors + [f"{type(e).__name__}: {e}"]
                     )
-                    if console_errors or True
+                    if True
                     else None,
                 }
             )
@@ -323,7 +323,7 @@ def _pre_script_in_subprocess(
                 "script_error": "\n".join(console_errors) if console_errors else None,
             }
         )
-    except Exception as e:  # noqa: BLE001 — JS上下文可能抛出任意异常
+    except Exception as e:
         result_queue.put(
             {
                 "success": False,
@@ -363,7 +363,7 @@ def _post_script_in_subprocess(
 
         try:
             ctx.eval(args["script"])
-        except Exception as e:  # noqa: BLE001 — 用户JS脚本可能抛出任意异常
+        except Exception as e:
             result_queue.put(
                 {
                     "success": False,
@@ -372,7 +372,7 @@ def _post_script_in_subprocess(
                     "script_error": "\n".join(
                         console_errors + [f"{type(e).__name__}: {e}"]
                     )
-                    if console_errors or True
+                    if True
                     else None,
                 }
             )
@@ -386,7 +386,7 @@ def _post_script_in_subprocess(
                 "script_error": "\n".join(console_errors) if console_errors else None,
             }
         )
-    except Exception as e:  # noqa: BLE001 — JS上下文可能抛出任意异常
+    except Exception as e:
         result_queue.put(
             {
                 "success": False,
@@ -502,7 +502,7 @@ async def execute_pre_script(
 
     except TimeoutError:
         raise
-    except Exception as e:  # noqa: BLE001 — 脚本执行封装器需捕获所有异常
+    except Exception as e:
         if isinstance(e, TimeoutError):
             raise
         logger.warning("pre-script 执行失败: %s", e)
@@ -557,6 +557,6 @@ async def execute_post_script(
 
     except TimeoutError:
         return {}
-    except Exception as e:  # noqa: BLE001 — 脚本执行封装器需捕获所有异常
+    except Exception as e:
         logger.warning("post-script 执行失败: %s", e)
         return {}

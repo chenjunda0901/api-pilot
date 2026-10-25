@@ -11,9 +11,9 @@ import json
 import logging
 import sys
 import traceback
-from datetime import datetime
-from typing import Any
+from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 
 import structlog
 
@@ -61,7 +61,7 @@ class StructuredLogger:
     def _format_message(self, level: str, message: str, **kwargs) -> str:
         """格式化日志消息"""
         log_entry = {
-            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "level": level.upper(),
             "message": message,
             "logger": self.logger.name,
@@ -199,12 +199,12 @@ class TraceContextFilter(logging.Filter):
     通过 contextvars 工作，零侵入；中间件设置 → 业务代码读取。
     """
 
-    def filter(self, record: logging.LogRecord) -> bool:  # noqa: A003
+    def filter(self, record: logging.LogRecord) -> bool:
         try:
             from app.services.trace import TraceContext
 
             trace_id = TraceContext.get()
-        except Exception:  # noqa: BLE001
+        except Exception:
             trace_id = None
 
         if trace_id and not getattr(record, "trace_id", None):

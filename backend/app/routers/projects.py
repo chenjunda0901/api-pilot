@@ -1,17 +1,22 @@
-from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import raise_biz, ErrorCodes
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user, get_optional_user
 from app.models.project import Project
 from app.models.user import User
-from app.schemas.project import ProjectCreate, ProjectUpdate, GlobalConfigUpdate, GlobalVariableUpsert
+from app.schemas.project import (
+    GlobalConfigUpdate,
+    GlobalVariableUpsert,
+    ProjectCreate,
+    ProjectUpdate,
+)
+from app.services.permission_service import check_read_access, check_write_access
 from app.services.project_service import ProjectService
 from app.services.transaction import transaction_scope
-from app.services.permission_service import check_read_access, check_write_access
 from app.utils.response import success
 
 router = APIRouter(prefix="/projects", tags=["项目管理"])
@@ -105,6 +110,7 @@ async def variable_references(
 ):
     """搜索项目中所有场景步骤和测试用例里对 {{key}} 的引用。"""
     import re
+
     from app.models.scene_step import SceneStep
     from app.models.test_case import TestCase
     from app.models.test_scene import TestScene
@@ -180,7 +186,7 @@ async def upsert_global_variable(project_id: int, req: GlobalVariableUpsert,
     import json
     project = await db.get(Project, project_id)
     if not project:
-        from app.core.exceptions import raise_biz, ErrorCodes
+        from app.core.exceptions import ErrorCodes, raise_biz
         raise_biz(ErrorCodes.PROJECT_NOT_FOUND)
     raw = project.global_variables
     if isinstance(raw, str):

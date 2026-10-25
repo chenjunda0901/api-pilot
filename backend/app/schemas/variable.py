@@ -1,6 +1,7 @@
 """5 层作用域变量 Pydantic 模型。"""
 
 from typing import Any
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -61,10 +62,10 @@ class VariableOut(VariableBase):
         if hasattr(obj, "is_secret") and getattr(obj, "is_secret", 0):
             raw_value = getattr(obj, "value", "") or ""
             obj = type("_AnonVar", (), {
-                "id": getattr(obj, "id"),
-                "scope": getattr(obj, "scope"),
-                "scope_id": getattr(obj, "scope_id"),
-                "name": getattr(obj, "name"),
+                "id": obj.id,
+                "scope": obj.scope,
+                "scope_id": obj.scope_id,
+                "name": obj.name,
                 "value": _mask_secret(raw_value),
                 "is_secret": True,
                 "description": getattr(obj, "description", ""),

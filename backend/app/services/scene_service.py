@@ -1,17 +1,17 @@
-from datetime import datetime, UTC
+import builtins
 import re
+from datetime import UTC, datetime
 
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 
 from app.core.exceptions import ErrorCodes
-from app.utils.json_helpers import safe_json_load
-from app.models.test_scene import TestScene
-from app.models.scene_step import SceneStep
-from app.models.scene_edge import SceneEdge
 from app.models.api_definition import ApiDefinition
+from app.models.scene_edge import SceneEdge
+from app.models.scene_step import SceneStep
+from app.models.test_scene import TestScene
 from app.schemas.scene import SceneCreate, SceneUpdate
 from app.services.base import BaseService
-import builtins
+from app.utils.json_helpers import safe_json_load
 
 
 class SceneService(BaseService):
@@ -485,8 +485,9 @@ class SceneService(BaseService):
         self, scene_id: int, step_ids: builtins.list[int], user_id: int, project_id: int
     ) -> dict:
         """批量删除场景步骤（软删除）"""
-        from app.models.scene_step import SceneStep
         from datetime import datetime
+
+        from app.models.scene_step import SceneStep
 
         if not step_ids:
             raise ValueError("step_ids 不能为空")

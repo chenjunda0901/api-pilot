@@ -3,7 +3,7 @@
 import logging
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ErrorCodes, raise_biz
@@ -13,11 +13,11 @@ from app.models.api_assertion import ApiAssertion
 from app.models.user import User
 from app.schemas.assertion import (
     AssertionCreate,
-    AssertionUpdate,
+    AssertionReorderRequest,
     AssertionTestRequest,
     AssertionTestResponse,
     AssertionTestResult,
-    AssertionReorderRequest,
+    AssertionUpdate,
 )
 from app.services.assertion_runner import AssertionRunner
 from app.utils.response import success

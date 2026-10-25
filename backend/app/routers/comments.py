@@ -5,7 +5,7 @@ import logging
 import re
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ErrorCodes, raise_biz
@@ -16,7 +16,11 @@ from app.models.project import Project
 from app.models.project_member import ProjectMember
 from app.models.user import User
 from app.schemas.comment import CommentCreate, CommentUpdate
-from app.services.permission_service import check_read_access, check_write_access, require_project_access
+from app.services.permission_service import (
+    check_read_access,
+    check_write_access,
+    require_project_access,
+)
 from app.utils.response import success
 
 router = APIRouter(prefix="/comments", tags=["Comments"])

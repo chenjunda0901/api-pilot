@@ -15,9 +15,9 @@ from __future__ import annotations
 import functools
 import logging
 import uuid
+from collections.abc import Callable
 from contextvars import ContextVar, Token
 from typing import Any, TypeVar
-from collections.abc import Callable
 
 logger = logging.getLogger("service.trace")
 

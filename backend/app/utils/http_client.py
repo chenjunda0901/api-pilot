@@ -6,13 +6,13 @@ HTTP 客户端工具 - 带重试、熔断、超时控制
 import asyncio
 import ipaddress
 import logging
-from typing import Any
+import threading
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
+from typing import Any
 from urllib.parse import urlparse
 
-import threading
 import httpx
 
 from app.config import settings

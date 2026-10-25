@@ -1,23 +1,23 @@
+import logging
+from datetime import UTC
+
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import select
-from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-import logging
 
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.limiter import limiter
 from app.middleware.auth import get_current_user, get_optional_user
-from app.models.user import User
 from app.models.project import Project
 from app.models.test_report import TestReport
-from app.services.report_service import ReportService
+from app.models.user import User
 from app.services.permission_service import check_read_access, check_write_access
-from app.utils.response import success
+from app.services.report_service import ReportService
 from app.utils.export import export_report_excel, export_report_pdf
-from app.core.exceptions import ErrorCodes
-from app.core.exceptions import raise_biz
-from datetime import UTC
+from app.utils.response import success
 
 router = APIRouter(prefix="/projects/{project_id}/reports", tags=["Test Reports"])
 logger = logging.getLogger("api_pilot.routers.reports")
@@ -54,9 +54,10 @@ async def get_report_trend(
     _project: Project = Depends(check_read_access),
     db: AsyncSession = Depends(get_db),
 ):
-    from app.models.test_report import TestReport
-    from datetime import datetime, timedelta
     from collections import defaultdict
+    from datetime import datetime, timedelta
+
+    from app.models.test_report import TestReport
 
     since = datetime.now(UTC) - timedelta(days=days)
     result = await db.execute(
@@ -239,7 +240,7 @@ async def export_report_excel_endpoint(
         raise
     except Exception as e:
         logger.error("导出 Excel 失败 (report_id=%d): %s", report_id, e, exc_info=True)
-        raise_biz(ErrorCodes.INTERNAL_ERROR, f"导出 Excel 失败: {str(e)}")
+        raise_biz(ErrorCodes.INTERNAL_ERROR, f"导出 Excel 失败: {e!s}")
     return StreamingResponse(
         iter([excel_data]),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -270,7 +271,7 @@ async def export_report_pdf_endpoint(
         raise
     except Exception as e:
         logger.error("导出 PDF 失败 (report_id=%d): %s", report_id, e, exc_info=True)
-        raise_biz(ErrorCodes.INTERNAL_ERROR, f"导出 PDF 失败: {str(e)}")
+        raise_biz(ErrorCodes.INTERNAL_ERROR, f"导出 PDF 失败: {e!s}")
     return StreamingResponse(
         iter([pdf_data]),
         media_type="application/pdf",
@@ -351,7 +352,7 @@ async def export_report(
         raise
     except Exception as e:
         logger.error("导出失败 (report_id=%d): %s", report_id, e, exc_info=True)
-        raise_biz(ErrorCodes.INTERNAL_ERROR, f"导出失败: {str(e)}")
+        raise_biz(ErrorCodes.INTERNAL_ERROR, f"导出失败: {e!s}")
 
 
 @router.get(
@@ -409,7 +410,7 @@ async def export_report_junit(
         )
     except Exception as e:
         logger.error("导出 JUnit XML 失败 (report_id=%d): %s", report_id, e, exc_info=True)
-        raise_biz(ErrorCodes.INTERNAL_ERROR, f"导出 JUnit XML 失败: {str(e)}")
+        raise_biz(ErrorCodes.INTERNAL_ERROR, f"导出 JUnit XML 失败: {e!s}")
 
 
 @router.get(
@@ -447,8 +448,8 @@ async def _validate_shared_report(
     db: AsyncSession,
 ) -> "TestReport":
     """Validate and return a shared report, checking expiry and password."""
-    from datetime import datetime
     import hashlib
+    from datetime import datetime
 
     result = await db.execute(
         select(TestReport).where(

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -157,7 +157,7 @@ class MetricsCollector:
         self.db.add(snap)
         try:
             await self.db.flush()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("metrics record failed: %s", exc)
             await self.db.rollback()
 

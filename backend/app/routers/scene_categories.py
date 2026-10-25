@@ -1,17 +1,17 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user, get_optional_user
-from app.models.user import User
 from app.models.project import Project
 from app.models.scene_category import SceneCategory
 from app.models.test_scene import TestScene
+from app.models.user import User
 from app.schemas.scene_category import CategoryCreate, CategoryUpdate
 from app.services.permission_service import check_read_access, check_write_access
 from app.utils.response import success
-from app.core.exceptions import raise_biz, ErrorCodes
 
 router = APIRouter(prefix="/projects/{project_id}/scene-categories", tags=["Scene Categories"])
 

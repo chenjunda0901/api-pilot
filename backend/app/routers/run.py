@@ -1,22 +1,23 @@
-from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy.ext.asyncio import AsyncSession
 import logging
 import time
 
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.limiter import limiter
 from app.middleware.auth import get_current_user, get_optional_user
-from app.models.user import User
-from app.models.project import Project
 from app.models.environment import Environment
-from app.models.test_scene import TestScene
+from app.models.project import Project
 from app.models.scene_step import SceneStep
 from app.models.test_case import TestCase
+from app.models.test_scene import TestScene
+from app.models.user import User
 from app.services.executor.linear_executor import LinearExecutor
 from app.services.metrics import MetricsCollector
 from app.services.permission_service import check_read_access, check_write_access
 from app.utils.response import success
-from app.core.exceptions import raise_biz, ErrorCodes
 
 logger = logging.getLogger("run")
 
@@ -134,7 +135,7 @@ async def run_scene(
                 await collector.record_error(
                     "scene", scene_id, error_type or "unknown", project_id
                 )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("记录 metrics 失败: %s", exc)
         if engine is not None:
             try:
@@ -310,8 +311,9 @@ async def get_case_last_run(
     通过用例关联的 api_id 查询 ApiTestHistory 表，返回最近一次执行记录。
     """
     from sqlalchemy import select
-    from app.models.test_case import TestCase
+
     from app.models.api_test_history import ApiTestHistory
+    from app.models.test_case import TestCase
 
     # 查询用例获取关联的 api_id
     case_result = await db.execute(

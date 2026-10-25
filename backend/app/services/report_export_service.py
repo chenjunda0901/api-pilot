@@ -2,8 +2,9 @@ import csv
 import io
 import logging
 from datetime import datetime
-from sqlalchemy.ext.asyncio import AsyncSession
+
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger("api_pilot.services.report_export")
 
@@ -41,7 +42,6 @@ def _generate_export_filename(report_name: str, extension: str) -> str:
 
 class ReportExportError(Exception):
     """报告导出异常"""
-    pass
 
 
 class ReportExportService:
@@ -50,9 +50,9 @@ class ReportExportService:
 
     async def export_junit_xml(self, report_id: int) -> str:
         """导出 JUnit XML 格式，兼容 Jenkins/CircleCI/GitLab CI。"""
+        from app.models.report_step import ReportStep
         from app.models.test_report import TestReport
         from app.models.test_scene import TestScene
-        from app.models.report_step import ReportStep
 
         result = await self.db.execute(
             select(TestReport).where(TestReport.id == report_id)
@@ -175,14 +175,15 @@ th, td {{ border: 1px solid #ddd; padding: 8px; text-align: left; }}
             raise ReportExportError("PDF 导出需要安装 weasyprint: pip install weasyprint")
         except Exception as e:
             logger.error(f"PDF export failed: {e}")
-            raise ReportExportError(f"导出失败：{str(e)}")
+            raise ReportExportError(f"导出失败：{e!s}")
 
     async def export_json(self, report_id: int) -> str:
         """导出 JSON 格式"""
         import json
+
+        from app.models.report_step import ReportStep
         from app.models.test_report import TestReport
         from app.models.test_scene import TestScene
-        from app.models.report_step import ReportStep
 
         result = await self.db.execute(
             select(TestReport).where(TestReport.id == report_id)
@@ -242,8 +243,8 @@ th, td {{ border: 1px solid #ddd; padding: 8px; text-align: left; }}
         """导出为 CSV 格式，使用 Python csv 模块确保正确转义特殊字符。
         返回 UTF-8 BOM + CSV 内容，确保 Excel 等工具正确识别中文编码。
         """
-        from app.models.test_report import TestReport
         from app.models.report_step import ReportStep
+        from app.models.test_report import TestReport
 
         result = await self.db.execute(
             select(TestReport).where(TestReport.id == report_id)

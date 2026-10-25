@@ -1,8 +1,10 @@
 import logging
+
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select, delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user, get_optional_user
 from app.models.api_category import ApiCategory
@@ -10,14 +12,26 @@ from app.models.api_definition import ApiDefinition
 from app.models.api_test_history import ApiTestHistory
 from app.models.project import Project
 from app.models.user import User
-from app.schemas.api import ApiCreate, ApiMove, ApiTestRequest, ApiUpdate, BatchCopyRequest, BatchIdsRequest, BatchMoveRequest
+from app.schemas.api import (
+    ApiCreate,
+    ApiMove,
+    ApiTestRequest,
+    ApiUpdate,
+    BatchCopyRequest,
+    BatchIdsRequest,
+    BatchMoveRequest,
+)
 from app.services.api_service import ApiService
 from app.services.case_service import CaseService
 from app.services.export_service import ExportService
-from app.services.permission_service import check_read_access, check_write_access, check_seed_mark_access
-from app.utils.response import success
+from app.services.permission_service import (
+    check_read_access,
+    check_seed_mark_access,
+    check_write_access,
+)
 from app.utils.json_helpers import safe_json_load
-from app.core.exceptions import raise_biz, ErrorCodes
+from app.utils.response import success
+
 router = APIRouter(prefix="/projects/{project_id}/apis", tags=["API Definitions"])
 
 
@@ -526,8 +540,9 @@ async def _write_api_snapshot(
 ) -> None:
     """写入一条 ApiSnapshot 记录（内部使用，不抛异常以免影响主流程）。"""
     try:
-        from app.models.api_snapshot import ApiSnapshot
         import json as _json
+
+        from app.models.api_snapshot import ApiSnapshot
         snap = ApiSnapshot(
             api_id=api.id,
             snapshot_data=_json.dumps(_api_to_snapshot_dict(api), ensure_ascii=False, default=str),

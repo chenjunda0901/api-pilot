@@ -16,7 +16,11 @@ from app.models.project import Project
 from app.models.project_member import ProjectMember
 from app.models.user import User
 from app.services.fine_permission_service import FineGrainedPermissionService
-from app.services.permission_service import PermissionService, check_read_access, check_write_access
+from app.services.permission_service import (
+    PermissionService,
+    check_read_access,
+    check_write_access,
+)
 from app.utils.response import success
 
 router = APIRouter(prefix="/projects/{project_id}/permissions", tags=["Fine-Grained Permissions"])

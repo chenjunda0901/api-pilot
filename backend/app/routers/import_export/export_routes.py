@@ -1,22 +1,23 @@
 """Export routes for import_export."""
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import select, func
-from sqlalchemy.ext.asyncio import AsyncSession
 import logging
+from datetime import UTC
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.middleware.auth import get_current_user
-from app.models.user import User
-from app.models.project import Project
-from app.services.export_service import ExportService
-from app.services.permission_service import check_read_access
-from app.utils.response import success
 from app.models.api_category import ApiCategory
 from app.models.api_definition import ApiDefinition
+from app.models.project import Project
 from app.models.test_case import TestCase
+from app.models.user import User
+from app.services.export_service import ExportService
+from app.services.permission_service import check_read_access
 from app.utils.json_helpers import safe_json_load
-from datetime import UTC
+from app.utils.response import success
 
 logger = logging.getLogger("api_pilot.routers.import_export")
 
@@ -186,13 +187,13 @@ async def export_full_zip(
 
     from fastapi.responses import StreamingResponse
 
-    from app.models.environment import Environment as EnvModel
-    from app.models.mock_rule import MockRule
     from app.models.api_test_plan import ApiTestPlan, ApiTestPlanStep
     from app.models.data_schema import DataSchema
-    from app.models.variable import Variable as VarModel
-    from app.models.test_scene import TestScene
+    from app.models.environment import Environment as EnvModel
+    from app.models.mock_rule import MockRule
     from app.models.scene_step import SceneStep
+    from app.models.test_scene import TestScene
+    from app.models.variable import Variable as VarModel
 
     # ── 收集数据 ──
     # project.json

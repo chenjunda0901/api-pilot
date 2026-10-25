@@ -1,9 +1,9 @@
 """URL 校验器——SSRF 防护：禁止内网/链路本地/CGNAT 地址，支持域名 DNS 解析校验"""
 
 import asyncio
+import ipaddress
 import socket
 from urllib.parse import urlparse
-import ipaddress
 
 from app.config import settings
 

@@ -1,5 +1,6 @@
-from sqlalchemy import String, Integer, ForeignKey, text
+from sqlalchemy import ForeignKey, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import Base
 
 

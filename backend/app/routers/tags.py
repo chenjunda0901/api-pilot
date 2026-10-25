@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import select, delete, func
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user, get_optional_user
 from app.models.api_tag import ApiTag, ApiTagRelation
@@ -9,8 +11,6 @@ from app.models.project import Project
 from app.models.user import User
 from app.services.permission_service import check_read_access, check_write_access
 from app.utils.response import success
-from app.core.exceptions import raise_biz, ErrorCodes
-from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/projects/{project_id}/tags", tags=["API Tags"])
 

@@ -1,8 +1,9 @@
 from typing import Literal
+
 from pydantic import BaseModel, Field
 
-from app.schemas.step import StepCreate
 from app.schemas.edge import EdgeCreate
+from app.schemas.step import StepCreate
 
 OnFailure = Literal["stop", "continue"]
 OnError = Literal["stop", "continue"]

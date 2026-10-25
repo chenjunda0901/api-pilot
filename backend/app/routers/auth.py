@@ -1,5 +1,5 @@
-from datetime import datetime, timedelta, UTC
 import secrets
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials
@@ -8,20 +8,20 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.core.exceptions import raise_biz, ErrorCodes
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.limiter import limiter
-from app.middleware.auth import get_current_user, bearer_scheme, revoke_token
+from app.middleware.auth import bearer_scheme, get_current_user, revoke_token
 from app.models.refresh_token import RefreshToken
 from app.models.user import User
 from app.schemas.auth import (
-    RegisterRequest,
-    LoginRequest,
-    ProfileUpdate,
-    PasswordChange,
-    ForgotPasswordRequest,
-    ResetPasswordRequest,
     AdminResetPasswordRequest,
+    ForgotPasswordRequest,
+    LoginRequest,
+    PasswordChange,
+    ProfileUpdate,
+    RegisterRequest,
+    ResetPasswordRequest,
 )
 from app.services.auth_service import AuthService, reset_login_attempts
 from app.utils.password import (
@@ -120,15 +120,15 @@ async def register(
             reg_cookies = None
             if refresh_token_str:
                 reg_cookies = [
-                    dict(
-                        key=REFRESH_TOKEN_COOKIE_NAME,
-                        value=refresh_token_str,
-                        max_age=REFRESH_TOKEN_COOKIE_MAX_AGE,
-                        httponly=True,
-                        secure=COOKIE_SECURE,
-                        samesite="lax",
-                        path="/",
-                    )
+                    {
+                        "key": REFRESH_TOKEN_COOKIE_NAME,
+                        "value": refresh_token_str,
+                        "max_age": REFRESH_TOKEN_COOKIE_MAX_AGE,
+                        "httponly": True,
+                        "secure": COOKIE_SECURE,
+                        "samesite": "lax",
+                        "path": "/",
+                    }
                 ]
 
             return success(
@@ -176,15 +176,15 @@ async def login(
     cookies = None
     if refresh_token:
         cookies = [
-            dict(
-                key=REFRESH_TOKEN_COOKIE_NAME,
-                value=refresh_token,
-                max_age=REFRESH_TOKEN_COOKIE_MAX_AGE,
-                httponly=True,
-                secure=COOKIE_SECURE,  # 生产 HTTPS 启用，本地 HTTP 关闭
-                samesite="lax",  # 防止 CSRF
-                path="/",
-            )
+            {
+                "key": REFRESH_TOKEN_COOKIE_NAME,
+                "value": refresh_token,
+                "max_age": REFRESH_TOKEN_COOKIE_MAX_AGE,
+                "httponly": True,
+                "secure": COOKIE_SECURE,  # 生产 HTTPS 启用，本地 HTTP 关闭
+                "samesite": "lax",  # 防止 CSRF
+                "path": "/",
+            }
         ]
         # refresh_token 已通过 httpOnly cookie 传输，JSON body 中不再包含
         result.pop("refresh_token", None)
@@ -224,15 +224,15 @@ async def refresh(
     cookies = None
     if new_refresh_token:
         cookies = [
-            dict(
-                key=REFRESH_TOKEN_COOKIE_NAME,
-                value=new_refresh_token,
-                max_age=REFRESH_TOKEN_COOKIE_MAX_AGE,
-                httponly=True,
-                secure=COOKIE_SECURE,  # 生产 HTTPS 启用，本地 HTTP 关闭
-                samesite="lax",
-                path="/",
-            )
+            {
+                "key": REFRESH_TOKEN_COOKIE_NAME,
+                "value": new_refresh_token,
+                "max_age": REFRESH_TOKEN_COOKIE_MAX_AGE,
+                "httponly": True,
+                "secure": COOKIE_SECURE,  # 生产 HTTPS 启用，本地 HTTP 关闭
+                "samesite": "lax",
+                "path": "/",
+            }
         ]
         # refresh_token 已通过 httpOnly cookie 传输，JSON body 中不再包含
         result.pop("refresh_token", None)

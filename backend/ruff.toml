@@ -4,3 +4,11 @@ target-version = "py312"
 [lint]
 # E402: 模块级 import 不在文件顶部（main.py 需在 app 创建后导入 router）
 ignore = ["E402", "F841", "E501"]
+# FastAPI 依赖注入：Depends()/Query() 等作为参数默认值是框架惯例，非 bug
+[lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Body", "fastapi.Header", "fastapi.Path", "fastapi.Cookie", "fastapi.File", "fastapi.Form"]
+
+[lint.extend-per-file-ignores]
+# 业务服务层大量 except Exception 兜底（含日志），盲除检查过严；
+# 嵌套守卫分支保持纵深可读性，不做机械合并
+"app/**" = ["BLE001", "RUF012", "S110", "TRY401", "G201", "SIM102", "SIM117"]

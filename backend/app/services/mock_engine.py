@@ -659,7 +659,7 @@ class SmartMockEngine:
                     out[name] = cn_val
                     continue
                 val = self.generate_from_schema(sub)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.debug("generate %s failed: %s", name, exc)
                 val = None
             out[name] = val

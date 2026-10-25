@@ -1,16 +1,16 @@
-from fastapi import APIRouter, Depends, Query, UploadFile, File
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user, get_optional_user
-from app.models.user import User
 from app.models.project import Project
+from app.models.user import User
 from app.schemas.environment import EnvironmentCreate, EnvironmentUpdate, VariableUpsert
 from app.services.env_service import EnvService
 from app.services.permission_service import check_read_access, check_write_access
 from app.utils.response import success
-from app.core.exceptions import raise_biz, ErrorCodes
 
 router = APIRouter(prefix="/projects/{project_id}/environments", tags=["Environments"])
 
@@ -77,6 +77,7 @@ async def upsert_variable(project_id: int, env_id: int, req: VariableUpsert,
     db: AsyncSession = Depends(get_db)):
     """添加或更新单个环境变量。"""
     import json
+
     from app.models.environment import Environment as EnvModel
     result = await db.execute(select(EnvModel).where(EnvModel.id == env_id))
     env = result.scalar_one_or_none()
@@ -151,6 +152,7 @@ async def import_env_file(project_id: int, environment_id: int,
     _project: Project = Depends(check_write_access),
     db: AsyncSession = Depends(get_db)):
     import json
+
     from app.models.environment import Environment
     content = (await file.read()).decode("utf-8")
     result = await db.execute(select(Environment).where(Environment.id == environment_id))
@@ -202,8 +204,10 @@ async def export_env_file(project_id: int, environment_id: int,
     _project: Project = Depends(check_read_access),
     db: AsyncSession = Depends(get_db)):
     import json
-    from app.models.environment import Environment
+
     from fastapi.responses import PlainTextResponse
+
+    from app.models.environment import Environment
     result = await db.execute(select(Environment).where(Environment.id == environment_id))
     env = result.scalar_one_or_none()
     if not env:

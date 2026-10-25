@@ -1,11 +1,13 @@
 # Mock 电商接口 — 设计为公开测试端点（无用户隐私数据）。
 # 所有数据均为硬编码模拟商品/订单，不涉及真实业务。
 # 生产环境通过 main.py 中环境变量 API_PILOT_MOCK_ENABLED 控制是否注册此路由。
+import asyncio
 import uuid
 from datetime import datetime, timedelta
+
 from fastapi import APIRouter
-import asyncio
-from app.utils.response import success, fail
+
+from app.utils.response import fail, success
 
 router = APIRouter(tags=["电商 Mock"])
 
@@ -85,7 +87,7 @@ TRACKING = {
 
 
 @router.get("/api/v1/products")
-async def list_products(page: int = 1, page_size: int = 10, category_id: int = None, keyword: str = ""):
+async def list_products(page: int = 1, page_size: int = 10, category_id: int | None = None, keyword: str = ""):
     filtered = PRODUCTS
     if category_id:
         filtered = [p for p in PRODUCTS if p["category_id"] == category_id]
@@ -124,7 +126,7 @@ async def delete_product(product_id: int):
 # ════════════════════════════════════════
 
 @router.get("/api/v1/orders")
-async def list_orders(status: str = None, page: int = 1, page_size: int = 10):
+async def list_orders(status: str | None = None, page: int = 1, page_size: int = 10):
     filtered = ORDERS
     if status:
         filtered = [o for o in ORDERS if o["status"] == status]
@@ -143,7 +145,9 @@ async def get_order(order_id: int):
 
 
 @router.post("/api/v1/orders")
-async def create_order(body: dict = {}):
+async def create_order(body: dict | None = None):
+    if body is None:
+        body = {}
     _order_counter[0] += 1
     order_id = _order_counter[0]
     order_no = f"ORD{datetime.now().strftime('%Y%m%d%H%M%S')}{uuid.uuid4().hex[:4].upper()}"
@@ -196,7 +200,9 @@ async def update_order_address(order_id: int):
 # ════════════════════════════════════════
 
 @router.post("/api/v1/payments/create")
-async def create_payment(body: dict = {}):
+async def create_payment(body: dict | None = None):
+    if body is None:
+        body = {}
     order_no = body.get("order_no", "ORD202605130001")
     return {
         "code": 0, "message": "支付单创建成功",

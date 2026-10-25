@@ -1,20 +1,20 @@
 import asyncio
-from datetime import datetime, timedelta, UTC
 import logging
 from collections import defaultdict
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, delete
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import raise_biz, ErrorCodes
-from app.models.user import User
-from app.models.refresh_token import RefreshToken
-from app.middleware.auth import create_access_token, create_refresh_token, decode_token
-from app.schemas.auth import RegisterRequest, LoginRequest
-from app.utils.password import hash_password, verify_password, needs_rehash
-from app.utils.security_audit import security_audit
 from app.config import settings
+from app.core.exceptions import ErrorCodes, raise_biz
+from app.middleware.auth import create_access_token, create_refresh_token, decode_token
+from app.models.refresh_token import RefreshToken
+from app.models.user import User
+from app.schemas.auth import LoginRequest, RegisterRequest
+from app.utils.password import hash_password, needs_rehash, verify_password
+from app.utils.security_audit import security_audit
 
 logger = logging.getLogger("api_pilot.services.auth")
 
@@ -34,7 +34,6 @@ def reset_login_attempts(username: str | None = None) -> None:
     Args:
         username: 指定用户名则重置该用户，为 None 则重置所有用户
     """
-    global _login_attempts
     if username:
         _login_attempts[username] = {"count": 0, "locked_until": None}
     else:

@@ -12,8 +12,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 from collections.abc import AsyncIterator
+from typing import Any
 
 logger = logging.getLogger("service.stream")
 
@@ -43,7 +43,7 @@ class StreamProcessor:
                 yield line
         except StreamSizeLimitExceeded:
             raise
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("stream_lines error: %s", exc)
             raise
 
@@ -81,7 +81,7 @@ class StreamProcessor:
                     yield chunk
         except StreamSizeLimitExceeded:
             raise
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("stream_chunks error: %s", exc)
             raise
 

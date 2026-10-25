@@ -18,8 +18,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.api_definition import ApiDefinition
 from app.models.api_category import ApiCategory
+from app.models.api_definition import ApiDefinition
 
 logger = logging.getLogger("import")
 

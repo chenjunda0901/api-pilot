@@ -77,6 +77,7 @@ def _load_secret_key() -> str:
             _sp.run(
                 ["icacls", str(key_file), "/inheritance:r", "/grant", f"{username}:F"],
                 capture_output=True,
+                check=False,  # 权限加固尽力而为，失败不阻断启动
                 timeout=10,
             )
         except Exception:
@@ -181,8 +182,8 @@ class Settings:
     @property
     def FERNET_KEY(self) -> str:
         """从 SECRET_KEY 派生 Fernet 兼容密钥（base64 编码的 32 字节）。"""
-        import hashlib
         import base64
+        import hashlib
 
         key_bytes = hashlib.sha256(self.SECRET_KEY.encode()).digest()
         return base64.urlsafe_b64encode(key_bytes).decode()

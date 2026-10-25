@@ -1,26 +1,25 @@
+import logging
 import time
 import traceback
-import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.exceptions import HTTPException, RequestValidationError
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import text
 
 from app.config import settings
-from app.database import engine, async_session_factory, warmup_pool
-from sqlalchemy import text
-from app.limiter import limiter
-from app.models.base import Base
 from app.core.exceptions import BizError
-from app.middleware.request_tracking import RequestTrackingMiddleware
-from app.middleware.timeout import RequestTimeoutMiddleware
+from app.database import async_session_factory, engine, warmup_pool
+from app.limiter import limiter
 from app.middleware.idempotency import IdempotencyMiddleware
 from app.middleware.request_logging import StructuredRequestLoggingMiddleware
-
+from app.middleware.request_tracking import RequestTrackingMiddleware
+from app.middleware.timeout import RequestTimeoutMiddleware
+from app.models.base import Base
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
@@ -289,24 +288,24 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
 
 
 from app.routers import (
-    auth,
-    projects,
-    members,
-    categories,
     apis,
-    environments,
-    system,
+    auth,
     cases,
-    scenes,
-    scene_categories,
-    reports,
-    run,
-    mock,
-    import_export,
-    search,
+    categories,
+    data_schemas,
     debug_history,
     docs,
-    data_schemas,
+    environments,
+    import_export,
+    members,
+    mock,
+    projects,
+    reports,
+    run,
+    scene_categories,
+    scenes,
+    search,
+    system,
 )
 
 

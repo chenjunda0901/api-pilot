@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import TypeVar
+
 from sqlalchemy import DateTime, func, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 

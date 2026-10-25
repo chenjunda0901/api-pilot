@@ -57,7 +57,7 @@ def validate_min_length(value: str, min_length: int, field_name: str = "字段")
     return value
 
 
-def validate_pattern(value: str, pattern: str, field_name: str = "字段", message: str = None) -> str:
+def validate_pattern(value: str, pattern: str, field_name: str = "字段", message: str | None = None) -> str:
     """验证字符串匹配正则表达式
 
     Args:

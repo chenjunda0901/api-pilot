@@ -1,18 +1,29 @@
-from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.middleware.auth import get_current_user, get_optional_user
-from app.models.user import User
 from app.models.project import Project
 from app.models.test_case import TestCase
-from app.schemas.case import CaseCreate, CaseUpdate, AssertionCreate, AssertionUpdate, AssertionTestRequest
+from app.models.user import User
 from app.schemas.api import BatchIdsRequest
+from app.schemas.case import (
+    AssertionCreate,
+    AssertionTestRequest,
+    AssertionUpdate,
+    CaseCreate,
+    CaseUpdate,
+)
 from app.services.case_service import CaseService
-from app.services.permission_service import check_read_access, check_write_access, check_seed_mark_access
+from app.services.permission_service import (
+    check_read_access,
+    check_seed_mark_access,
+    check_write_access,
+)
 from app.utils.response import success
+
 router = APIRouter(prefix="/projects/{project_id}/cases", tags=["Test Cases"])
 
 # 统一的断言类型集合，供 create_case 与 create_case_assertion 共用
@@ -61,7 +72,7 @@ async def create_case(project_id: int, req: CaseCreate,
     )
     api = api_result.scalar_one_or_none()
     if not api:
-        from app.core.exceptions import raise_biz, ErrorCodes
+        from app.core.exceptions import ErrorCodes, raise_biz
         raise_biz(ErrorCodes.API_NOT_FOUND, f"接口 {req.api_id} 不存在")
 
     # Validate request_body format if provided
@@ -70,19 +81,19 @@ async def create_case(project_id: int, req: CaseCreate,
         try:
             json.loads(req.request_body)
         except json.JSONDecodeError as e:
-            from app.core.exceptions import raise_biz, ErrorCodes
-            raise_biz(ErrorCodes.PARAM_ERROR, f"请求体格式错误: {str(e)}")
+            from app.core.exceptions import ErrorCodes, raise_biz
+            raise_biz(ErrorCodes.PARAM_ERROR, f"请求体格式错误: {e!s}")
 
     # Validate assertions format
     if req.assertions and not isinstance(req.assertions, list):
-        from app.core.exceptions import raise_biz, ErrorCodes
+        from app.core.exceptions import ErrorCodes, raise_biz
         raise_biz(ErrorCodes.PARAM_ERROR, "断言规则必须是数组格式")
 
     # Validate assertions element format
     # Frontend AssertionTab uses `type` field; ApiAssertion sub-resource uses `assertion_type`.
     # Accept both for compatibility.
     if req.assertions:
-        from app.core.exceptions import raise_biz, ErrorCodes
+        from app.core.exceptions import ErrorCodes, raise_biz
         for i, assertion in enumerate(req.assertions):
             if not isinstance(assertion, dict):
                 raise_biz(ErrorCodes.PARAM_ERROR, f"断言规则第 {i+1} 项必须是对象格式")
@@ -94,12 +105,12 @@ async def create_case(project_id: int, req: CaseCreate,
 
     # Validate extract_vars format
     if req.extract_vars and not isinstance(req.extract_vars, list):
-        from app.core.exceptions import raise_biz, ErrorCodes
+        from app.core.exceptions import ErrorCodes, raise_biz
         raise_biz(ErrorCodes.PARAM_ERROR, "变量提取规则必须是数组格式")
 
     # Validate extract_vars element format
     if req.extract_vars:
-        from app.core.exceptions import raise_biz, ErrorCodes
+        from app.core.exceptions import ErrorCodes, raise_biz
         for i, rule in enumerate(req.extract_vars):
             if not isinstance(rule, dict):
                 raise_biz(ErrorCodes.PARAM_ERROR, f"变量提取规则第 {i+1} 项必须是对象格式")
@@ -211,19 +222,20 @@ async def mark_case_as_seed(project_id: int, case_id: int,
     _project: Project = Depends(check_seed_mark_access),
     db: AsyncSession = Depends(get_db)):
     if current_user.role != "admin":
-        from app.core.exceptions import raise_biz, ErrorCodes
+        from app.core.exceptions import ErrorCodes, raise_biz
         raise_biz(ErrorCodes.PROJECT_FORBIDDEN, "仅管理员可标记种子数据")
     from sqlalchemy import select
+
     from app.models.project import Project
     result = await db.execute(select(TestCase).where(TestCase.id == case_id, TestCase.project_id == project_id).limit(1))
     case = result.scalar_one_or_none()
     if not case:
-        from app.core.exceptions import raise_biz, ErrorCodes
+        from app.core.exceptions import ErrorCodes, raise_biz
         raise_biz(ErrorCodes.NOT_FOUND, "用例不存在")
     # 种子标记仅对全局种子项目（global_demo=1）有效
     project = await db.get(Project, case.project_id)
     if not project or project.global_demo != 1:
-        from app.core.exceptions import raise_biz, ErrorCodes
+        from app.core.exceptions import ErrorCodes, raise_biz
         raise_biz(ErrorCodes.PARAM_ERROR, "种子标记仅对全局种子项目生效")
     case.is_seed = 1 if case.is_seed == 0 else 0
     await db.flush()
@@ -247,9 +259,9 @@ async def cases_to_scene(
     _project: Project = Depends(check_write_access),
 ):
     """批量将用例转换为场景步骤"""
-    from app.core.exceptions import raise_biz, ErrorCodes
-    from app.models.test_scene import TestScene
+    from app.core.exceptions import ErrorCodes, raise_biz
     from app.models.scene_step import SceneStep
+    from app.models.test_scene import TestScene
 
     CaseService(db)
 
@@ -377,7 +389,7 @@ async def create_case_assertion(
     db: AsyncSession = Depends(get_db),
 ):
     """用例下创建一条断言。"""
-    from app.core.exceptions import raise_biz, ErrorCodes
+    from app.core.exceptions import ErrorCodes, raise_biz
     from app.models.api_assertion import ApiAssertion
     s = CaseService(db)
     await s.get(case_id, project_id)
@@ -408,7 +420,7 @@ async def update_case_assertion(
     _project: Project = Depends(check_write_access),
     db: AsyncSession = Depends(get_db),
 ):
-    from app.core.exceptions import raise_biz, ErrorCodes
+    from app.core.exceptions import ErrorCodes, raise_biz
     from app.models.api_assertion import ApiAssertion
     s = CaseService(db)
     await s.get(case_id, project_id)
@@ -441,7 +453,7 @@ async def delete_case_assertion(
     _project: Project = Depends(check_write_access),
     db: AsyncSession = Depends(get_db),
 ):
-    from app.core.exceptions import raise_biz, ErrorCodes
+    from app.core.exceptions import ErrorCodes, raise_biz
     from app.models.api_assertion import ApiAssertion
     s = CaseService(db)
     await s.get(case_id, project_id)
@@ -479,8 +491,8 @@ async def test_case_assertions(
           "duration_ms": 123
         }
     """
-    from app.services.assertion_runner import AssertionRunner
     from app.models.api_assertion import ApiAssertion
+    from app.services.assertion_runner import AssertionRunner
 
     s = CaseService(db)
     await s.get(case_id, project_id)

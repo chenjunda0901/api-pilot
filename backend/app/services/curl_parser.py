@@ -20,7 +20,7 @@ import re
 import shlex
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import parse_qs, urlparse
 
 
 @dataclass
@@ -133,7 +133,7 @@ def _detect_body_type(content: str, content_type: str = "") -> dict[str, Any]:
         return {"type": "raw", "content": content}
     if ct_lower.startswith("multipart/form-data"):
         return {"type": "form-data", "content": content}
-    if ct_lower.startswith("application/xml") or ct_lower.startswith("text/xml"):
+    if ct_lower.startswith(("application/xml", "text/xml")):
         return {"type": "xml", "content": content}
     # 尝试 JSON 探测
     stripped = content.strip()

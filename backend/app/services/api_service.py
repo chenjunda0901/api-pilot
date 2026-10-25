@@ -1,18 +1,17 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, UTC
-from app.utils.json_helpers import safe_json_load
+from datetime import UTC, datetime
 
-
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 
 from app.core.exceptions import ErrorCodes
-from app.utils.url_validator import validate_request_url
-from app.services.executor.variable_renderer import render_template
 from app.models.api_definition import ApiDefinition
 from app.schemas.api import ApiCreate, ApiUpdate
 from app.services.base import BaseService
+from app.services.executor.variable_renderer import render_template
+from app.utils.json_helpers import safe_json_load
+from app.utils.url_validator import validate_request_url
 
 
 class ApiService(BaseService):
@@ -482,12 +481,13 @@ class ApiService(BaseService):
         self,
         api_id: int,
         env_id: int,
-        overrides: dict = None,
-        extract_vars: list = None,
+        overrides: dict | None = None,
+        extract_vars: list | None = None,
     ) -> dict:
         """在线调试：发送 HTTP 请求并返回完整请求/响应信息"""
-        import httpx
         import time
+
+        import httpx
 
         api = await self.get(api_id)
         from app.models.environment import Environment
@@ -773,6 +773,7 @@ class ApiService(BaseService):
         if not rules:
             return {}
         import json as _json
+
         from app.services.executor.assertion_engine import jsonpath_get
 
         response_body_raw = result.get("response_body", "")
@@ -916,8 +917,9 @@ class ApiService(BaseService):
     ):
         """保存调试请求历史"""
         try:
-            from app.services.debug_history_service import DebugHistoryService
             import json
+
+            from app.services.debug_history_service import DebugHistoryService
 
             req_headers_json = json.dumps(
                 [{"key": k, "value": v} for k, v in headers.items()], ensure_ascii=False
@@ -960,6 +962,7 @@ class ApiService(BaseService):
         """保存接口测试历史记录"""
         try:
             import json
+
             from app.models.api_test_history import ApiTestHistory
 
             # 确定测试状态

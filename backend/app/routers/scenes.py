@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import raise_biz, ErrorCodes
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user, get_optional_user
 from app.models.api_definition import ApiDefinition
@@ -27,7 +27,11 @@ from app.schemas.scene import (
     SceneUpdate,
 )
 from app.services.executor.assertion_engine import jsonpath_get
-from app.services.permission_service import check_read_access, check_write_access, check_seed_mark_access
+from app.services.permission_service import (
+    check_read_access,
+    check_seed_mark_access,
+    check_write_access,
+)
 from app.services.scene_service import SceneService
 from app.utils.json_helpers import safe_json_load
 from app.utils.response import success

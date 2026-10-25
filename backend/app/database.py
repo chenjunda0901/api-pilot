@@ -1,13 +1,15 @@
 """数据库引擎与会话工厂——含慢查询日志、N+1 检测与后台任务会话隔离"""
 
-import time
-import logging
 import asyncio
+import logging
+import time
 from collections import defaultdict
-from contextlib import asynccontextmanager
 from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
 from app.config import settings
 
 logger = logging.getLogger("api_pilot.db")

@@ -4,134 +4,197 @@
 """
 
 # ── 阶段 2 新增服务（production-grade optimization） ──
-from app.services.scheduler import (
-    SchedulerService,
-    SchedulerError,
-    InvalidCronError,
-    InvalidTimezoneError,
-    JobNotFoundError,
-    JobInfo,
-)
-from app.services.test_runner import (
-    TestRunner,
-    TestRunnerError,
-    PlanNotFoundError,
-    TestReport,
-    StepResult,
-)
-from app.services.jsonpath import (
-    JSONPathService,
-    JSONPathError,
-    extract as jsonpath_extract,
-    set_value as jsonpath_set_value,
-)
-from app.services.json_schema_validator import (
-    JSONSchemaValidator,
-    JSONSchemaError,
-    ValidationResult,
-    ValidationError,
-    validate as schema_validate,
+from app.services.assertion_runner import (
+    AssertionResult,
+    AssertionRunner,
 )
 from app.services.diff import (
-    JSONDiffer,
     DiffOp,
+    JSONDiffer,
+)
+from app.services.diff import (
     diff as json_diff,
 )
-from app.services.notifier import (
-    NotifierDispatcher,
-    BaseNotifier,
-    FeishuNotifier,
-    DingTalkNotifier,
-    WeChatNotifier,
-    SlackNotifier,
-    EmailNotifier,
-    CustomWebhookNotifier,
-    NotifierError,
-    SendResult,
+from app.services.health import (
+    ComponentStatus,
+    HealthChecker,
 )
-from app.services.template import (
-    TemplateEngine,
-    TemplateError,
-    render as template_render,
-    DEFAULT_TEMPLATES,
+from app.services.idempotency import (
+    IdempotencyError,
+    IdempotencyStore,
 )
-from app.services.variable_resolver import (
-    VariableResolver,
-    VariableResolverError,
-    CryptoError,
-    generate_key,
-    encrypt as var_encrypt,
-    decrypt as var_decrypt,
+from app.services.idempotency import (
+    default_store as default_idempotency_store,
 )
-from app.services.mock_engine import (
-    SmartMockEngine,
-    MockEngineError,
-    MockScenario,
-    get_default_engine,
+from app.services.json_schema_validator import (
+    JSONSchemaError,
+    JSONSchemaValidator,
+    ValidationError,
+    ValidationResult,
+)
+from app.services.json_schema_validator import (
+    validate as schema_validate,
+)
+from app.services.jsonpath import (
+    JSONPathError,
+    JSONPathService,
+)
+from app.services.jsonpath import (
+    extract as jsonpath_extract,
+)
+from app.services.jsonpath import (
+    set_value as jsonpath_set_value,
 )
 from app.services.metrics import (
+    Alert,
     MetricsCollector,
     MetricsError,
     PercentileResult,
-    Alert,
     SlowRequest,
 )
-from app.services.assertion_runner import (
-    AssertionRunner,
-    AssertionResult,
+from app.services.mock_engine import (
+    MockEngineError,
+    MockScenario,
+    SmartMockEngine,
+    get_default_engine,
+)
+from app.services.notifier import (
+    BaseNotifier,
+    CustomWebhookNotifier,
+    DingTalkNotifier,
+    EmailNotifier,
+    FeishuNotifier,
+    NotifierDispatcher,
+    NotifierError,
+    SendResult,
+    SlackNotifier,
+    WeChatNotifier,
+)
+from app.services.scheduler import (
+    InvalidCronError,
+    InvalidTimezoneError,
+    JobInfo,
+    JobNotFoundError,
+    SchedulerError,
+    SchedulerService,
+)
+from app.services.stream import (
+    StreamError,
+    StreamProcessor,
+    StreamSizeLimitExceeded,
+)
+from app.services.template import (
+    DEFAULT_TEMPLATES,
+    TemplateEngine,
+    TemplateError,
+)
+from app.services.template import (
+    render as template_render,
+)
+from app.services.test_runner import (
+    PlanNotFoundError,
+    StepResult,
+    TestReport,
+    TestRunner,
+    TestRunnerError,
 )
 from app.services.trace import (
     TraceContext,
+)
+from app.services.trace import (
     default_context as default_trace_context,
 )
-from app.services.health import (
-    HealthChecker,
-    ComponentStatus,
+from app.services.variable_resolver import (
+    CryptoError,
+    VariableResolver,
+    VariableResolverError,
+    generate_key,
 )
-from app.services.stream import (
-    StreamProcessor,
-    StreamError,
-    StreamSizeLimitExceeded,
+from app.services.variable_resolver import (
+    decrypt as var_decrypt,
 )
-from app.services.idempotency import (
-    IdempotencyStore,
-    IdempotencyError,
-    default_store as default_idempotency_store,
+from app.services.variable_resolver import (
+    encrypt as var_encrypt,
 )
 
 __all__ = [
-    # scheduler
-    "SchedulerService", "SchedulerError", "InvalidCronError", "InvalidTimezoneError",
-    "JobNotFoundError", "JobInfo",
-    # test_runner
-    "TestRunner", "TestRunnerError", "PlanNotFoundError", "TestReport", "StepResult",
-    # jsonpath
-    "JSONPathService", "JSONPathError", "jsonpath_extract", "jsonpath_set_value",
-    # json_schema_validator
-    "JSONSchemaValidator", "JSONSchemaError", "ValidationResult", "ValidationError", "schema_validate",
-    # diff
-    "JSONDiffer", "DiffOp", "json_diff",
-    # notifier
-    "NotifierDispatcher", "BaseNotifier", "FeishuNotifier", "DingTalkNotifier",
-    "WeChatNotifier", "SlackNotifier", "EmailNotifier", "CustomWebhookNotifier",
-    "NotifierError", "SendResult",
-    # template
-    "TemplateEngine", "TemplateError", "template_render", "DEFAULT_TEMPLATES",
-    # variable_resolver
-    "VariableResolver", "VariableResolverError", "CryptoError",
-    "generate_key", "var_encrypt", "var_decrypt",
-    # mock_engine
-    "SmartMockEngine", "MockEngineError", "MockScenario", "get_default_engine",
-    # metrics
-    "MetricsCollector", "MetricsError", "PercentileResult", "Alert", "SlowRequest",
+    "DEFAULT_TEMPLATES",
+    "Alert",
+    "AssertionResult",
     # assertion_runner
-    "AssertionRunner", "AssertionResult",
-    # trace
-    "TraceContext", "default_trace_context",
+    "AssertionRunner",
+    "BaseNotifier",
+    "ComponentStatus",
+    "CryptoError",
+    "CustomWebhookNotifier",
+    "DiffOp",
+    "DingTalkNotifier",
+    "EmailNotifier",
+    "FeishuNotifier",
     # health
-    "HealthChecker", "ComponentStatus",
-    # stream
-    "StreamProcessor", "StreamError", "StreamSizeLimitExceeded",
+    "HealthChecker",
+    "IdempotencyError",
     # idempotency
-    "IdempotencyStore", "IdempotencyError", "default_idempotency_store",
+    "IdempotencyStore",
+    "InvalidCronError",
+    "InvalidTimezoneError",
+    # diff
+    "JSONDiffer",
+    "JSONPathError",
+    # jsonpath
+    "JSONPathService",
+    "JSONSchemaError",
+    # json_schema_validator
+    "JSONSchemaValidator",
+    "JobInfo",
+    "JobNotFoundError",
+    # metrics
+    "MetricsCollector",
+    "MetricsError",
+    "MockEngineError",
+    "MockScenario",
+    # notifier
+    "NotifierDispatcher",
+    "NotifierError",
+    "PercentileResult",
+    "PlanNotFoundError",
+    "SchedulerError",
+    # scheduler
+    "SchedulerService",
+    "SendResult",
+    "SlackNotifier",
+    "SlowRequest",
+    # mock_engine
+    "SmartMockEngine",
+    "StepResult",
+    "StreamError",
+    # stream
+    "StreamProcessor",
+    "StreamSizeLimitExceeded",
+    # template
+    "TemplateEngine",
+    "TemplateError",
+    "TestReport",
+    # test_runner
+    "TestRunner",
+    "TestRunnerError",
+    # trace
+    "TraceContext",
+    "ValidationError",
+    "ValidationResult",
+    # variable_resolver
+    "VariableResolver",
+    "VariableResolverError",
+    "WeChatNotifier",
+    "default_idempotency_store",
+    "default_trace_context",
+    "generate_key",
+    "get_default_engine",
+    "json_diff",
+    "jsonpath_extract",
+    "jsonpath_set_value",
+    "schema_validate",
+    "template_render",
+    "var_decrypt",
+    "var_encrypt",
 ]

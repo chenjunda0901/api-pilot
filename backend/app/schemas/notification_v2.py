@@ -1,6 +1,7 @@
 """通知 v2 Pydantic 模型。"""
 
 from datetime import datetime
+
 from pydantic import BaseModel
 
 

@@ -85,7 +85,7 @@ class RequestTimeoutMiddleware(BaseHTTPMiddleware):
         timeout = _parse_timeout(request.headers.get(HEADER_NAME))
         try:
             return await asyncio.wait_for(call_next(request), timeout=timeout)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning(
                 "Request timeout after %.1fs: %s %s",
                 timeout,

@@ -1,15 +1,16 @@
 from fastapi import APIRouter, Depends
-from app.middleware.auth import get_current_user
-from app.services.permission_service import check_read_access
-from app.services.api_service import ApiService
-from app.database import get_db
-from app.schemas.code_snippet import CodeSnippetRequest, CodeSnippetResponse
-from app.services.code_snippet_service import generate_code_snippet
-from app.services.executor.variable_renderer import render_template
-from app.utils.json_helpers import safe_json_load
 from sqlalchemy import select
+
+from app.database import get_db
+from app.middleware.auth import get_current_user
 from app.models.environment import Environment
 from app.models.project import Project
+from app.schemas.code_snippet import CodeSnippetRequest, CodeSnippetResponse
+from app.services.api_service import ApiService
+from app.services.code_snippet_service import generate_code_snippet
+from app.services.executor.variable_renderer import render_template
+from app.services.permission_service import check_read_access
+from app.utils.json_helpers import safe_json_load
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["code-snippet"])
 

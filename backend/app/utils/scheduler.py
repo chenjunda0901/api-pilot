@@ -1,9 +1,9 @@
 import logging
+from datetime import UTC
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
-from sqlalchemy import select, delete
-from datetime import UTC
+from sqlalchemy import delete, select
 
 logger = logging.getLogger("scheduler")
 
@@ -109,9 +109,11 @@ async def _cleanup_expired_tokens():
     RevokedToken 模型有 revoked_at 字段，用于判断过期时间。
     """
     from datetime import datetime, timedelta
+
+    from sqlalchemy import delete
+
     from app.database import async_session_factory
     from app.models.revoked_token import RevokedToken
-    from sqlalchemy import delete
 
     async with async_session_factory() as session:
         cutoff = datetime.now(UTC) - timedelta(days=7)
@@ -167,10 +169,11 @@ async def _cleanup_recycle_bin():
     涉及模型：ApiDefinition、TestScene、TestCase。
     """
     from datetime import datetime, timedelta
+
     from app.database import async_session_factory
     from app.models.api_definition import ApiDefinition
-    from app.models.test_scene import TestScene
     from app.models.test_case import TestCase
+    from app.models.test_scene import TestScene
 
     cutoff = datetime.now(UTC) - timedelta(days=RECYCLE_RETENTION_DAYS)
 
@@ -201,12 +204,13 @@ async def _notify_expiring_resources():
     通知通过 Notification 模型写入，由 SSE 推送给用户。
     """
     from datetime import datetime, timedelta
+
     from app.database import async_session_factory
     from app.models.api_definition import ApiDefinition
-    from app.models.test_scene import TestScene
-    from app.models.test_case import TestCase
-    from app.models.project_member import ProjectMember
     from app.models.notification import Notification
+    from app.models.project_member import ProjectMember
+    from app.models.test_case import TestCase
+    from app.models.test_scene import TestScene
 
     now = datetime.now(UTC)
     warn_start = now + timedelta(days=RECYCLE_RETENTION_DAYS - RECYCLE_WARN_DAYS)

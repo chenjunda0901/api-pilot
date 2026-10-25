@@ -1,9 +1,10 @@
+import json
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.api_definition import ApiDefinition
 from app.models.api_category import ApiCategory
-import json
+from app.models.api_definition import ApiDefinition
 
 
 class ExportService:

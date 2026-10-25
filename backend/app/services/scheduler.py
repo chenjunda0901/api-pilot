@@ -22,10 +22,10 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
-from datetime import datetime, UTC
-from typing import TYPE_CHECKING, Any
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 if TYPE_CHECKING:
@@ -112,7 +112,7 @@ class SchedulerService:
             return
         try:
             self._scheduler.shutdown(wait=wait)
-        except Exception as exc:  # noqa: BLE001 —— 关闭阶段尽量吞错
+        except Exception as exc:
             logger.warning("Scheduler shutdown error: %s", exc)
         finally:
             self._started = False
@@ -225,7 +225,7 @@ class SchedulerService:
             cron_str = ""
             try:
                 cron_str = str(trigger)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 cron_str = ""
             out.append(
                 JobInfo(
@@ -265,7 +265,7 @@ class SchedulerService:
             kwargs = job.kwargs or {}
             try:
                 await func(*args, **kwargs)
-            except Exception as exc2:  # noqa: BLE001
+            except Exception as exc2:
                 logger.exception("Manual trigger %s fallback failed: %s", job_id, exc2)
                 raise
         logger.info("Job %s triggered manually", job_id)

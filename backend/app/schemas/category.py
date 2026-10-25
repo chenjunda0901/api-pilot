@@ -1,4 +1,5 @@
 import re
+
 from pydantic import BaseModel, Field, field_validator
 
 _NAME_PATTERN = re.compile(r'^[\u4e00-\u9fff\w\- ]+$')

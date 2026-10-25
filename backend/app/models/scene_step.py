@@ -1,16 +1,18 @@
 from datetime import datetime
+
 from sqlalchemy import (
     Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
     String,
     Text,
-    Integer,
-    Float,
-    DateTime,
-    ForeignKey,
     func,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import Base, SoftDeleteMixin
 
 

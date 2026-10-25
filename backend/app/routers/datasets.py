@@ -2,11 +2,12 @@ import json
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.database import get_db
 from app.middleware.auth import get_current_user
-from app.models.user import User
 from app.models.project import Project
-from app.schemas.test_dataset import DatasetCreate, DatasetUpdate, BatchRowsRequest
+from app.models.user import User
+from app.schemas.test_dataset import BatchRowsRequest, DatasetCreate, DatasetUpdate
 from app.services.dataset_service import DatasetService
 from app.services.permission_service import check_read_access, check_write_access
 from app.utils.response import success
@@ -112,9 +113,10 @@ async def export_dataset(
     - json: 完整JSON格式，包含所有字段
     - csv: 表格格式，适合Excel打开
     """
-    from fastapi.responses import Response
     import csv
     import io
+
+    from fastapi.responses import Response
 
     s = DatasetService(db)
     dataset = await s.get(dataset_id)

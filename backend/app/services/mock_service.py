@@ -1,19 +1,19 @@
 from __future__ import annotations
 
 import asyncio
+import builtins
 import json
 import logging
 import re
 import time
 from functools import lru_cache
 
-from sqlalchemy import select, func, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import raise_biz, ErrorCodes
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.models.mock_rule import MockRule
 from app.utils.json_helpers import safe_json_load
-import builtins
 
 logger = logging.getLogger("mock")
 
@@ -232,7 +232,7 @@ class MockService:
     def _execute_script(self, script: str, request_data: dict) -> dict:
         """在沙箱中执行脚本（仅支持简单表达式，禁止文件/网络/导入）"""
         try:
-            from simpleeval import simple_eval, EvalWithCompoundTypes
+            from simpleeval import EvalWithCompoundTypes, simple_eval
             evaluator = EvalWithCompoundTypes(
                 names={
                     "request": request_data,
@@ -254,12 +254,12 @@ class MockService:
             return {"data": result}
         except (ValueError, SyntaxError, NameError, TypeError) as e:
             logger.warning(f"Mock script execution failed: {e}")
-            return {"error": f"Script execution error: {str(e)}"}
+            return {"error": f"Script execution error: {e!s}"}
         except Exception as e:
             # simpleeval.FunctionNotDefined / AttributeError / ZeroDivisionError 等
             type_name = type(e).__name__
             logger.warning(f"Mock script execution failed [{type_name}]: {e}")
-            return {"error": f"Script execution error: {str(e)}"}
+            return {"error": f"Script execution error: {e!s}"}
 
     async def test_mock(self, req) -> dict:
         """测试 Mock 规则匹配并返回响应"""
@@ -523,8 +523,9 @@ class MockService:
 
     async def get_call_trend(self, project_id: int, days: int = 7) -> list[dict]:
         """获取最近 N 天的调用趋势。"""
-        from app.models.mock_call_log import MockCallLog
         from datetime import datetime, timedelta
+
+        from app.models.mock_call_log import MockCallLog
         trend = []
         for i in range(days - 1, -1, -1):
             day = (datetime.now() - timedelta(days=i)).strftime("%Y-%m-%d")

@@ -78,10 +78,7 @@ def _detect_apifox_project(data: dict) -> bool:
             return True
 
     # 3. 兜底：包含 apiCollection 或 requestCollection
-    if "apiCollection" in data or "requestCollection" in data:
-        return True
-
-    return False
+    return bool("apiCollection" in data or "requestCollection" in data)
 
 
 def detect_format(data: dict, filename: str = "") -> ImportFormat:
@@ -1843,7 +1840,7 @@ def _parse_har(data: dict) -> tuple[list[dict], list[dict], str | None]:
         cat_ref = f"cat_{host}" if host else None
 
         api = {
-            "name": f"{method} {path}" or f"HAR Entry {i}",
+            "name": f"{method} {path}",
             "method": method,
             "path": path,
             "apifox_id": f"har_{i}_{entry.get('startedDateTime', '')}",
@@ -1900,7 +1897,7 @@ def _parse_curl(text: str) -> tuple[list[dict], list[dict], str | None]:
       curl https://api.example.com/path (默认 GET)
       curl url -X GET --data 'body' --header 'Key: Value'
     """
-    from urllib.parse import urlparse, unquote_plus
+    from urllib.parse import unquote_plus, urlparse
     project_name = "cURL Import"
     categories = []
     apis = []
@@ -1910,8 +1907,7 @@ def _parse_curl(text: str) -> tuple[list[dict], list[dict], str | None]:
 
     text = text.strip()
     # 移除开头的 curl
-    if text.startswith("curl "):
-        text = text[5:]
+    text = text.removeprefix("curl ")
 
     method = "GET"
     url = ""
@@ -1954,9 +1950,7 @@ def _parse_curl(text: str) -> tuple[list[dict], list[dict], str | None]:
         elif arg in ("-H", "--header"):
             if j + 1 < len(args):
                 hl = args[j + 1]
-                if hl.startswith("'") and hl.endswith("'"):
-                    hl = hl[1:-1]
-                elif hl.startswith('"') and hl.endswith('"'):
+                if hl.startswith("'") and hl.endswith("'") or hl.startswith('"') and hl.endswith('"'):
                     hl = hl[1:-1]
                 if ":" in hl:
                     k, v = hl.split(":", 1)
@@ -1965,9 +1959,7 @@ def _parse_curl(text: str) -> tuple[list[dict], list[dict], str | None]:
         elif arg in ("-d", "--data", "--data-raw", "--data-binary"):
             if j + 1 < len(args):
                 body_data = args[j + 1]
-                if body_data.startswith("'") and body_data.endswith("'"):
-                    body_data = body_data[1:-1]
-                elif body_data.startswith('"') and body_data.endswith('"'):
+                if body_data.startswith("'") and body_data.endswith("'") or body_data.startswith('"') and body_data.endswith('"'):
                     body_data = body_data[1:-1]
                 skip_next = True
         elif arg == "--compressed" or arg.startswith("-"):
@@ -1975,9 +1967,7 @@ def _parse_curl(text: str) -> tuple[list[dict], list[dict], str | None]:
         elif not arg.startswith("-"):
             # URL
             url = arg
-            if url.startswith("'") and url.endswith("'"):
-                url = url[1:-1]
-            elif url.startswith('"') and url.endswith('"'):
+            if url.startswith("'") and url.endswith("'") or url.startswith('"') and url.endswith('"'):
                 url = url[1:-1]
 
     if not url:

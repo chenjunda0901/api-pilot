@@ -1,8 +1,10 @@
 async def resolve_dataset_variables(dataset_id: int, db_session) -> list[dict]:
     """Load dataset rows for parameterized execution"""
-    from sqlalchemy import select
-    from app.models.test_dataset import TestDatasetRow
     import json
+
+    from sqlalchemy import select
+
+    from app.models.test_dataset import TestDatasetRow
 
     result = await db_session.execute(
         select(TestDatasetRow)
@@ -51,37 +53,37 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.test_scene import TestScene
-from app.models.scene_step import SceneStep
-from app.models.environment import Environment
-from app.models.test_report import TestReport
-from app.models.report_step import ReportStep
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.models.api_definition import ApiDefinition
-from app.models.test_case import TestCase
+from app.models.environment import Environment
 from app.models.project import Project
-from app.services.executor.variable_renderer import (
-    render_template,
-    find_undefined_variables,
-    format_undefined_error,
-)
+from app.models.report_step import ReportStep
+from app.models.scene_step import SceneStep
+from app.models.test_case import TestCase
+from app.models.test_report import TestReport
+from app.models.test_scene import TestScene
 from app.services.executor.assertion_engine import (
-    run_assertions,
-    jsonpath_get,
     _safe_re_search,
+    jsonpath_get,
+    run_assertions,
 )
 from app.services.executor.request_builder import (
-    build_url,
     build_headers,
+    build_url,
     parse_body,
     truncate_response,
 )
+from app.services.executor.variable_renderer import (
+    find_undefined_variables,
+    format_undefined_error,
+    render_template,
+)
 from app.utils.http_client import get_http_client
-from app.core.exceptions import raise_biz, ErrorCodes
-from app.utils.url_validator import validate_request_url
 from app.utils.json_helpers import safe_json_load
+from app.utils.url_validator import validate_request_url
 
 try:
-    from simpleeval import NameNotDefined, InvalidExpression
+    from simpleeval import InvalidExpression, NameNotDefined
 except ImportError:
     NameNotDefined = Exception  # type: ignore
     InvalidExpression = Exception  # type: ignore
@@ -556,7 +558,7 @@ class LinearExecutor:
                     # 使用 asyncio.Semaphore 控制并发数（thread_count 决定最大并发）
                     sem = asyncio.Semaphore(scene.thread_count or 1)
 
-                    async def _run_one(i: int) -> dict:
+                    async def _run_one(i: int, step=step, sem=sem) -> dict:
                         async with sem:
                             # 并发模式下变量不跨迭代级联，使用深拷贝确保嵌套结构完全隔离
                             v = copy.deepcopy(variables)
@@ -713,7 +715,7 @@ class LinearExecutor:
                         self._merge_persisted_vars(env_vars, changed_vars)
                         env.variables = json.dumps(env_vars, ensure_ascii=False)
                     await self.db.flush()
-        except Exception as e:  # noqa: BLE001 — 持久化失败不阻断报告生成
+        except Exception as e:
             logger.warning(
                 "变量持久化失败（不阻断报告生成）: %s: %s", type(e).__name__, e
             )
@@ -964,7 +966,7 @@ class LinearExecutor:
                 logger.error(
                     "Scene %d execution failed: %s: %s", scene.id, type(e).__name__, e
                 )
-            except Exception as e:  # noqa: BLE001 — 批量执行需隔离单场景故障
+            except Exception as e:
                 logger.error(
                     "Scene %d execution failed with unexpected error: %s: %s",
                     scene.id,
@@ -1227,7 +1229,7 @@ class LinearExecutor:
                                         if data_send
                                         else (body_report_send or "")
                                     )
-                    except Exception as e:  # noqa: BLE001 — 脚本执行失败不中断请求
+                    except Exception as e:
                         logger.warning(
                             "pre-script 执行失败（不中断请求）: %s: %s",
                             type(e).__name__,
@@ -1295,7 +1297,7 @@ class LinearExecutor:
                             resp = await self._client.request(
                                 method=method, url=url, headers=headers
                             )
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     if method.upper() in ("GET", "HEAD") and retry_count == 0:
                         result_dict = await self._execute_step(
                             step=step,
@@ -1369,7 +1371,7 @@ class LinearExecutor:
                     post_script_error = script_vars.pop("script_error", None)
                     if script_vars:
                         variables.update(script_vars)
-                except Exception as e:  # noqa: BLE001 — 脚本执行失败不中断请求
+                except Exception as e:
                     logger.warning(
                         "post-script 执行失败（不中断请求）: %s: %s",
                         type(e).__name__,
@@ -1502,7 +1504,7 @@ class LinearExecutor:
                 "post_script_output": post_script_output,
                 "post_script_error": post_script_error,
             }
-        except Exception as e:  # noqa: BLE001 — 步骤执行需捕获所有异常以记录失败状态
+        except Exception as e:
             duration = time.time() - start
             sanitized_msg = _sanitize_error_message(e)
             logger.warning("Step execution failed: %s", sanitized_msg, exc_info=True)
@@ -1523,7 +1525,6 @@ class LinearExecutor:
 
     async def close(self):
         """executor close: do NOT close the global HTTP client (managed by app lifecycle)."""
-        pass
 
     def _eval(self, expression: str, variables: dict) -> bool:
         """安全评估条件表达式。
@@ -1568,8 +1569,8 @@ class LinearExecutor:
     async def _build_variables(
         self,
         env: Environment | None,
-        project_id: int = None,
-        _project_global_vars: dict = None,
+        project_id: int | None = None,
+        _project_global_vars: dict | None = None,
     ) -> dict:
         """从环境配置构建变量字典。
 

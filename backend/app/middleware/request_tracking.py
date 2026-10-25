@@ -7,9 +7,10 @@
 4. 响应头返回 X-Request-ID，便于前端排查问题
 """
 
+import logging
 import time
 import uuid
-import logging
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response

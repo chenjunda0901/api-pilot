@@ -2,7 +2,7 @@ import logging
 import random
 import re
 import uuid
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -11,10 +11,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.core.exceptions import raise_biz, ErrorCodes
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
-from app.models.user import User
 from app.models.revoked_token import RevokedToken
+from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
 logger = logging.getLogger("api_pilot.auth")
@@ -32,9 +32,7 @@ _SHARED_REPORT_RE = re.compile(r"^/api/v1/reports/shared/[^/]+$")
 def is_white_list(path: str) -> bool:
     if path in WHITE_LIST:
         return True
-    if _SHARED_REPORT_RE.match(path):
-        return True
-    return False
+    return bool(_SHARED_REPORT_RE.match(path))
 
 
 def create_access_token(user_id: int) -> str:

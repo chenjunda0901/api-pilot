@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field, validator
 import re
+
+from pydantic import BaseModel, Field, validator
 
 
 class RegisterRequest(BaseModel):

@@ -7,8 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.limiter import limiter
 from app.middleware.auth import get_current_user, get_optional_user
-from app.models.user import User
 from app.models.project import Project
+from app.models.user import User
 from app.services.doc_service import DocService
 from app.services.permission_service import check_read_access, check_write_access
 from app.utils.response import success

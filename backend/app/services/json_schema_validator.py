@@ -69,7 +69,7 @@ class JSONSchemaValidator:
         # 优先 Draft 2020-12，回退到 Draft 7
         try:
             validator_cls: Any = Draft202012Validator
-        except Exception:  # noqa: BLE001
+        except Exception:
             validator_cls = Draft7Validator
         try:
             return validator_cls(schema)

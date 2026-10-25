@@ -1,8 +1,9 @@
 import json
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import raise_biz, ErrorCodes
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.models.environment import Environment
 from app.schemas.environment import EnvironmentCreate, EnvironmentUpdate
 
@@ -42,6 +43,7 @@ class EnvService:
 
     async def list(self, project_id: int, page: int = 1, page_size: int = 0) -> tuple[list, int]:
         from sqlalchemy import func, select
+
         from app.models.environment import Environment as EnvModel
 
         base_query = select(EnvModel).where(EnvModel.project_id == project_id)

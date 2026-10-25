@@ -1,6 +1,17 @@
 from datetime import datetime
-from sqlalchemy import String, JSON, Integer, Boolean, DateTime, ForeignKey, func, UniqueConstraint
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import Base
 
 

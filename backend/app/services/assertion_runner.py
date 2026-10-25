@@ -127,7 +127,7 @@ class AssertionRunner:
                     continue
             try:
                 result = await self._run_one(response, ar, duration_ms)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("assertion crashed: %s", exc)
                 result = AssertionResult(
                     assertion_id=self._get_id(ar),
@@ -188,7 +188,7 @@ class AssertionRunner:
         )
         try:
             actual_list = self.jsonpath.extract(body, path)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             result.passed = False
             result.error = str(exc)
             return result
@@ -217,7 +217,7 @@ class AssertionRunner:
             return result
         try:
             v = self.schema_validator.validate(body, schema)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             result.error = str(exc)
             return result
         result.passed = v.valid
@@ -342,7 +342,7 @@ class AssertionRunner:
     def _safe_json(response: Any) -> Any:
         try:
             return response.json()
-        except Exception:  # noqa: BLE001
+        except Exception:
             return None
 
     @staticmethod
@@ -360,7 +360,7 @@ class AssertionRunner:
     def _get_header(response: Any, name: str) -> str | None:
         try:
             return response.headers.get(name)
-        except Exception:  # noqa: BLE001
+        except Exception:
             return None
 
     @staticmethod
@@ -368,7 +368,7 @@ class AssertionRunner:
         """获取响应 cookie 值。httpx 已内置正确解析，无需手动 fallback。"""
         try:
             return response.cookies.get(name)
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.warning("获取 cookie %s 失败", name)
             return None
 
@@ -422,7 +422,7 @@ class AssertionRunner:
         if op == "contains":
             try:
                 return str(expected) in str(actual)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 return False
         if op == "regex":
             try:

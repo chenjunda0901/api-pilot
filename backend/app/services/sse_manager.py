@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncGenerator
+
 from fastapi import Request
 
 logger = logging.getLogger("sse_manager")
@@ -83,7 +84,7 @@ class SSEManager:
                     # 等待新事件（超时 30s 发送心跳）
                     msg = await asyncio.wait_for(queue.get(), timeout=30)
                     yield f"event: {msg['event']}\ndata: {msg['data']}\n\n"
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     # 发送心跳保活
                     yield f"event: heartbeat\ndata: {json.dumps({'time': __import__('datetime').datetime.now().isoformat()})}\n\n"
         finally:

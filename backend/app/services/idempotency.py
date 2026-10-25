@@ -33,7 +33,7 @@ class IdempotencyError(Exception):
 
 
 class _Entry:
-    __slots__ = ("value", "expires_at")
+    __slots__ = ("expires_at", "value")
 
     def __init__(self, value: Any, expires_at: float) -> None:
         self.value = value

@@ -4,8 +4,9 @@
 """
 
 from fastapi import APIRouter, HTTPException, Request
-from app.utils.response import success
+
 from app.config import settings
+from app.utils.response import success
 
 router = APIRouter(prefix="/debug", tags=["Debug"])
 

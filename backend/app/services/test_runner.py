@@ -16,10 +16,10 @@ import asyncio
 import json
 import logging
 import time
-from dataclasses import dataclass, field
-from datetime import datetime, UTC
-from typing import Any
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -166,7 +166,7 @@ class TestRunner:
                 asyncio.gather(*tasks),
                 timeout=self.timeout_seconds,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning(
                 "Plan %s 整体执行超时（>%ss）", plan_id, self.timeout_seconds,
             )
@@ -240,7 +240,7 @@ class TestRunner:
                     )
                     await step_db.commit()
                     return result
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     result = StepResult(
                         step_id=plan_step.step_id,
                         sort_order=plan_step.order_index,
@@ -252,7 +252,7 @@ class TestRunner:
                         # 仅在 stop_all 时升格
                         report.status = "failed"
                     return result
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:
                     logger.exception("Step %s crashed: %s", plan_step.id, exc)
                     result = StepResult(
                         step_id=plan_step.step_id,
@@ -288,7 +288,7 @@ class TestRunner:
                 result.sort_order = plan_step.order_index
             else:
                 result = await self._default_step_executor(plan_step, db)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             result.status = "failed"
             result.error_message = str(exc)
 
@@ -308,12 +308,11 @@ class TestRunner:
         db: AsyncSession,
     ) -> StepResult:
         """默认 step 执行器：调用现有 linear_executor 跑场景。"""
-        from app.services.executor.linear_executor import LinearExecutor
-
-        from app.models.test_scene import TestScene
+        from app.models.api_test_plan import ApiTestPlan
         from app.models.environment import Environment
         from app.models.report_step import ReportStep
-        from app.models.api_test_plan import ApiTestPlan
+        from app.models.test_scene import TestScene
+        from app.services.executor.linear_executor import LinearExecutor
 
         result = StepResult(
             step_id=plan_step.step_id,
@@ -374,7 +373,7 @@ class TestRunner:
                     result.status = "failed" if failed_steps else "passed"
                     if failed_steps:
                         result.error_message = failed_steps[0].error or "步骤失败"
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 result.status = "failed"
                 result.error_message = str(exc)
             finally:
@@ -417,7 +416,7 @@ class TestRunner:
             }
             # 默认派发到 webhooks 表，channel 派发由 dispatcher 内部决定
             await dispatcher.dispatch_event(payload, db)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Notify failed: %s", exc)
 
     async def _record_metrics_and_alert(
@@ -479,9 +478,9 @@ class TestRunner:
                             },
                             db,
                         )
-                    except Exception as exc:  # noqa: BLE001
+                    except Exception as exc:
                         logger.debug("基线告警派发失败: %s", exc)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             # 任何指标/告警异常都不应阻塞主流程
             logger.warning("记录指标或基线检查失败: %s", exc)
 

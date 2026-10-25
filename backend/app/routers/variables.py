@@ -4,7 +4,7 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,15 +12,15 @@ from app.config import settings
 from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user, get_optional_user
-from app.models.user import User
-from app.models.variable import Variable
 from app.models.environment import Environment
 from app.models.test_case import TestCase
+from app.models.user import User
+from app.models.variable import Variable
 from app.schemas.variable import (
-    VariableCreate,
-    VariableUpdate,
-    VariableResolveRequest,
     ImportVariablesRequest,
+    VariableCreate,
+    VariableResolveRequest,
+    VariableUpdate,
 )
 from app.services.permission_service import require_project_access
 from app.services.variable_resolver import VariableResolver
@@ -55,6 +55,7 @@ async def _resolve_project_id(
 def _get_fernet():
     """获取 Fernet 加密器。"""
     from cryptography.fernet import Fernet
+
     from app.config import settings
 
     return Fernet(settings.FERNET_KEY)
@@ -250,9 +251,8 @@ async def update_variable(
         raise_biz(ErrorCodes.PROJECT_FORBIDDEN)
     data = req.model_dump(exclude_unset=True)
     # 处理 secret 变量的加密
-    if "value" in data and data["value"]:
-        if v.is_secret or data.get("is_secret"):
-            data["value"] = _encrypt_value(data["value"])
+    if data.get("value") and (v.is_secret or data.get("is_secret")):
+        data["value"] = _encrypt_value(data["value"])
     if v.is_secret and "value" in data and not data["value"]:
         raise_biz(ErrorCodes.PARAM_ERROR, "加密变量不允许设置为空值")
     if "is_secret" in data:

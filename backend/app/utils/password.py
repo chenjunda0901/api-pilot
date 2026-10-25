@@ -7,6 +7,7 @@
 """
 
 import re
+
 import bcrypt
 
 _PASSWORD_MIN_LENGTH = 8
@@ -52,6 +53,4 @@ def validate_password_strength(password: str) -> bool:
         return False
     if not re.search(r"[a-z]", password):
         return False
-    if not re.search(r"\d", password):
-        return False
-    return True
+    return re.search(r"\d", password)

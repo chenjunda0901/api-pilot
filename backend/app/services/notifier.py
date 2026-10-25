@@ -70,7 +70,7 @@ class BaseNotifier:
             method, url, headers, body = self._build_request(payload, template_vars)
         except NotifierError as exc:
             return self._fail(str(exc), start)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return self._fail(f"build request failed: {exc}", start)
 
         try:
@@ -81,9 +81,9 @@ class BaseNotifier:
         try:
             async with httpx.AsyncClient(timeout=self.DEFAULT_TIMEOUT) as client:
                 resp = await client.request(method, url, headers=headers, content=body)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return self._fail("请求超时", start)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return self._fail(f"请求失败: {exc}", start)
 
         elapsed = (time.perf_counter() - start) * 1000
@@ -280,7 +280,7 @@ class EmailNotifier(BaseNotifier):
 
     def __init__(
         self,
-        url: str = "",  # noqa: ARG003 —— 保持接口一致但不使用
+        url: str = "",
         secret: str | None = None,
         **kwargs: Any,
     ) -> None:
@@ -304,7 +304,7 @@ class EmailNotifier(BaseNotifier):
 
         try:
             await self._send_email(subject, body, payload.get("html", False))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return self._fail(f"邮件发送失败: {exc}", start)
 
         elapsed = (time.perf_counter() - start) * 1000
@@ -419,7 +419,7 @@ class NotifierDispatcher:
         try:
             q = await db.execute(select(Webhook).where(Webhook.enabled == 1))  # type: ignore[arg-type]
             hooks = q.scalars().all()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Load webhooks failed: %s", exc)
             return results
         event = event_payload.get("event", "")
@@ -437,7 +437,7 @@ class NotifierDispatcher:
             )
             try:
                 result = await notifier.send(event_payload, event_payload)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 result = SendResult(success=False, channel=hook.channel, error=str(exc))
             results.append(result)
         return results

@@ -21,15 +21,15 @@
 import json
 import logging
 import time
-import yaml
 from typing import Any
 from urllib.parse import urlparse
 
+import yaml
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import raise_biz, ErrorCodes
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.models.api_category import ApiCategory
 from app.models.api_definition import ApiDefinition
 from app.models.environment import Environment
@@ -38,29 +38,29 @@ from app.models.test_case import TestCase
 
 # 从格式解析模块导入
 from app.services.format_parsers import (
-    ImportFormat,
     MAX_FILE_SIZE,
-    detect_format,
-    _parse_apifox_servers,
+    ImportFormat,
+    _parse_apifox_api,
+    _parse_apifox_common_params,
     _parse_apifox_environments,
     _parse_apifox_global_vars,
-    _parse_apifox_common_params,
-    _walk_apifox_testcases,
-    _walk_apifox_collection,
-    _parse_apifox_api,
     _parse_apifox_request_collection,
+    _parse_apifox_servers,
     _parse_apifox_testcase_apis,
-    _parse_postman_collection,
-    _parse_yapi,
-    _parse_eolink,
     _parse_apipost,
     _parse_bruno,
     _parse_curl,
+    _parse_eolink,
     _parse_general_json,
+    _parse_postman_collection,
+    _parse_yapi,
+    _walk_apifox_collection,
+    _walk_apifox_testcases,
+    detect_format,
 )
+from app.services.importers.har_importer import parse_har as parse_har_enhanced
 from app.services.importers.openapi_importer import parse_openapi_3
 from app.services.importers.swagger2_importer import parse_swagger2
-from app.services.importers.har_importer import parse_har as parse_har_enhanced
 
 logger = logging.getLogger("import.uni")
 
@@ -207,7 +207,7 @@ class UniImporter:
             "global_variables": global_vars,
             "global_headers": global_headers.get("headers", []),
             "test_cases": test_cases,
-            **({"structured_errors": []}),  # preview 阶段无执行错误
+            "structured_errors": [],  # preview 阶段无执行错误
         }
 
     async def _parse_by_format(self, data: dict, fmt: ImportFormat):
@@ -551,7 +551,7 @@ class UniImporter:
         if fmt == ImportFormat.UNKNOWN:
             # 降级尝试通用 JSON 解析器
             logger.info("格式检测返回 UNKNOWN，降级尝试通用 JSON 解析（execute 阶段）")
-            fallback_cats, fallback_apis, fallback_name = _parse_general_json(data)
+            _fallback_cats, fallback_apis, _fallback_name = _parse_general_json(data)
             if fallback_apis:
                 fmt = ImportFormat.GENERAL_JSON
             else:
@@ -803,7 +803,7 @@ class UniImporter:
             self._stats["created_apis"] += 1
             return new_api
         except (ValueError, KeyError, TypeError, IntegrityError) as e:
-            err_msg = f"接口 {api.get('method')} {api.get('path')}: {str(e)}"
+            err_msg = f"接口 {api.get('method')} {api.get('path')}: {e!s}"
             self._stats["errors"].append(err_msg)  # 保持向后兼容
             self._structured_errors.append({      # 新增结构化信息
                 "name": api.get("name", "未命名"),
@@ -877,7 +877,7 @@ class UniImporter:
                     self.db.add(new_tc)
                     self._stats["created_test_cases"] += 1
             except (ValueError, KeyError, TypeError) as e:
-                err_msg = f"测试用例 '{tc.get('name', '未命名')}': {str(e)}"
+                err_msg = f"测试用例 '{tc.get('name', '未命名')}': {e!s}"
                 self._stats["errors"].append(err_msg)  # 向后兼容
                 self._structured_errors.append({
                     "name": tc.get("name", "未命名"),

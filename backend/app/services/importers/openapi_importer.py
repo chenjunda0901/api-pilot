@@ -169,7 +169,7 @@ def _extract_request_body(request_body: dict | None, spec: dict) -> dict:
     if not raw_content:
         examples = ct_spec.get("examples", {})
         if isinstance(examples, dict):
-            for ex_name, ex_val in examples.items():
+            for ex_val in examples.values():
                 if isinstance(ex_val, dict):
                     val = ex_val.get("value")
                     if val:

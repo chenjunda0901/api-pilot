@@ -1,8 +1,9 @@
 """WebSocket 连接管理器 — 支持按场景执行房间广播进度"""
 
-import json
 import asyncio
+import json
 import logging
+
 from fastapi import WebSocket
 
 logger = logging.getLogger("ws_manager")

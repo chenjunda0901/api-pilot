@@ -4,8 +4,8 @@ import uuid
 from datetime import timedelta
 
 from app.config import settings
-from app.models.test_scene import TestScene
 from app.models.test_report import TestReport
+from app.models.test_scene import TestScene
 
 logger = logging.getLogger("seed")
 

@@ -1,8 +1,10 @@
 """API 文档发布模型 — 支持分享链接、密码保护、过期时间"""
 
 from datetime import datetime
-from sqlalchemy import String, Text, Integer, DateTime, Boolean, ForeignKey, func
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import Base
 
 

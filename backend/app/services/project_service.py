@@ -1,27 +1,30 @@
 import json
-from datetime import datetime, UTC
-from sqlalchemy import select, func, update as sa_update, delete as sa_delete
+from datetime import UTC, datetime
+
+from sqlalchemy import delete as sa_delete
+from sqlalchemy import func, select
+from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import raise_biz, ErrorCodes
-from app.models.project import Project
-from app.models.user import User
-from app.models.api_definition import ApiDefinition
-from app.models.test_case import TestCase
-from app.models.test_scene import TestScene
-from app.models.environment import Environment
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.models.api_category import ApiCategory
-from app.models.scene_category import SceneCategory
-from app.models.schedule import Schedule
-from app.models.mock_rule import MockRule
+from app.models.api_definition import ApiDefinition
 from app.models.api_snapshot import ApiSnapshot
-from app.models.api_test_history import ApiTestHistory
-from app.models.test_report import TestReport
-from app.models.report_step import ReportStep
-from app.models.scene_dataset import SceneDataset
 from app.models.api_tag import ApiTag, ApiTagRelation
+from app.models.api_test_history import ApiTestHistory
 from app.models.api_test_plan import ApiTestPlan, ApiTestPlanStep
-from app.schemas.project import ProjectCreate, ProjectUpdate, GlobalConfigUpdate
+from app.models.environment import Environment
+from app.models.mock_rule import MockRule
+from app.models.project import Project
+from app.models.report_step import ReportStep
+from app.models.scene_category import SceneCategory
+from app.models.scene_dataset import SceneDataset
+from app.models.schedule import Schedule
+from app.models.test_case import TestCase
+from app.models.test_report import TestReport
+from app.models.test_scene import TestScene
+from app.models.user import User
+from app.schemas.project import GlobalConfigUpdate, ProjectCreate, ProjectUpdate
 
 
 class ProjectService:
@@ -108,8 +111,9 @@ class ProjectService:
         await self.db.refresh(project)
 
         # 创建者自动添加为 owner 成员（防并发重复插入）
-        from app.models.project_member import ProjectMember
         from sqlalchemy import select as sa_select
+
+        from app.models.project_member import ProjectMember
         exists = await self.db.scalar(
             sa_select(ProjectMember).where(
                 ProjectMember.project_id == project.id,
@@ -301,6 +305,7 @@ class ProjectService:
     ) -> tuple[list[dict], int]:
         """获取项目列表，包含场景数量（单次查询优化），支持分页"""
         from sqlalchemy import func, select
+
         from app.models.test_scene import TestScene
 
         # 权限过滤：admin 可查看所有项目（含种子模板），普通用户也能看到种子模板 + 自己有权限的项目
@@ -325,7 +330,7 @@ class ProjectService:
                         (
                             (Project.global_demo == 0)
                             & (
-                                (Project.is_public == True)  # noqa: E712
+                                (Project.is_public == True)
                                 | (Project.created_by == current_user.id)
                                 | (Project.id.in_(select(member_subquery.c.project_id)))
                             )
@@ -343,7 +348,7 @@ class ProjectService:
             projects = results.scalars().all()
         else:
             # 未登录用户只能看到公开项目，但包括种子模板（global_demo=1）
-            base_where = (Project.is_public == True,)  # noqa: E712
+            base_where = (Project.is_public == True,)
             count_query = select(func.count(Project.id)).where(*base_where)
             total = await self.db.scalar(count_query) or 0
             results = await self.db.execute(

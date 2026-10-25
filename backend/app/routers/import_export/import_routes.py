@@ -1,24 +1,25 @@
 """Import routes for import_export."""
 
+import logging
+
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-import logging
 
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user
-from app.models.user import User
-from app.models.project import Project
-from app.services.apifox_importer import ImportService as ApifoxImportService
-from app.services.import_service import ImportService
-from app.services.uni_importer import UniImporter
-from app.services.curl_parser import parse_curl
-from app.services.permission_service import check_write_access
-from app.utils.response import success
 from app.models.api_category import ApiCategory
 from app.models.api_definition import ApiDefinition
+from app.models.project import Project
 from app.models.test_case import TestCase
-from app.core.exceptions import raise_biz, ErrorCodes
+from app.models.user import User
+from app.services.apifox_importer import ImportService as ApifoxImportService
+from app.services.curl_parser import parse_curl
+from app.services.import_service import ImportService
+from app.services.permission_service import check_write_access
+from app.services.uni_importer import UniImporter
+from app.utils.response import success
 
 logger = logging.getLogger("api_pilot.routers.import_export")
 
@@ -123,9 +124,10 @@ async def import_environments(
     envs = body.get("environments", [])
     if not envs:
         raise_biz(ErrorCodes.IMPORT_EMPTY_CONTENT)
+    import json as _json
+
     from app.models.environment import Environment as EnvModel
     from app.services.transaction import transaction_scope
-    import json as _json
 
     created = 0
     # 阶段 4：使用事务作用域（SAVEPOINT），任一条失败不影响其他
@@ -255,7 +257,7 @@ async def import_preview_v2(
         result = await importer.preview(project_id, text)
         return success(result)
     except (ValueError, KeyError, TypeError) as e:
-        raise_biz(ErrorCodes.IMPORT_PARSE_ERROR, f"预览失败: {str(e)}")
+        raise_biz(ErrorCodes.IMPORT_PARSE_ERROR, f"预览失败: {e!s}")
 
 
 @import_router.post("/import/execute", summary="执行导入 (v2)", description="执行统一格式导入，自动识别文件格式")
@@ -292,7 +294,7 @@ async def import_execute_v2(
             result = await importer.execute(project_id, text, import_options)
         return success(result)
     except (ValueError, KeyError, TypeError) as e:
-        raise_biz(ErrorCodes.IMPORT_EXECUTE_ERROR, f"导入失败: {str(e)}")
+        raise_biz(ErrorCodes.IMPORT_EXECUTE_ERROR, f"导入失败: {e!s}")
 
 
 # =============================================================================
@@ -347,8 +349,8 @@ async def import_insomnia(
         if not url:
             continue
 
-        from app.services.api_service import ApiService
         from app.schemas.api import ApiCreate
+        from app.services.api_service import ApiService
         api_svc = ApiService(db)
         try:
             await api_svc.create(project_id, ApiCreate(
@@ -437,8 +439,8 @@ async def import_curl(
     except ValueError as e:
         raise_biz(ErrorCodes.IMPORT_PARSE_ERROR, f"cURL 解析失败: {e}")
 
-    from app.services.api_service import ApiService
     from app.schemas.api import ApiCreate
+    from app.services.api_service import ApiService
 
     api_svc = ApiService(db)
     category_id = body.get("category_id")

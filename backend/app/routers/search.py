@@ -1,24 +1,24 @@
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select, or_, delete
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC
+
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
+from sqlalchemy import delete, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.middleware.auth import get_optional_user, get_current_user
-from app.models.user import User
-from app.models.project import Project
-from app.models.api_definition import ApiDefinition
-from app.models.test_case import TestCase
-from app.models.test_scene import TestScene
-from app.models.test_report import TestReport
-from app.models.mock_rule import MockRule
-from app.models.environment import Environment
-from app.models.search_history import SearchHistory
-from app.services.permission_service import check_read_access
 from app.limiter import limiter
-from fastapi import Request
+from app.middleware.auth import get_current_user, get_optional_user
+from app.models.api_definition import ApiDefinition
+from app.models.environment import Environment
+from app.models.mock_rule import MockRule
+from app.models.project import Project
+from app.models.search_history import SearchHistory
+from app.models.test_case import TestCase
+from app.models.test_report import TestReport
+from app.models.test_scene import TestScene
+from app.models.user import User
+from app.services.permission_service import check_read_access
 from app.utils.response import success
-from datetime import UTC
 
 router = APIRouter(prefix="/projects/{project_id}/search", tags=["Global Search"])
 

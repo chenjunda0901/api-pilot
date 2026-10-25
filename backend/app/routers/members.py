@@ -4,14 +4,14 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user
-from app.models.user import User
 from app.models.project_member import ProjectMember
+from app.models.user import User
 from app.schemas.member import MemberAddRequest, MemberUpdateRoleRequest
 from app.services.permission_service import PermissionService
 from app.utils.response import success
-from app.core.exceptions import raise_biz, ErrorCodes
 
 router = APIRouter(prefix="/projects/{project_id}/members", tags=["项目成员管理"])
 

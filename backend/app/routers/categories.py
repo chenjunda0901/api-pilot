@@ -1,18 +1,19 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from datetime import datetime, UTC
 
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.database import get_db
 from app.middleware.auth import get_current_user, get_optional_user
-from app.models.user import User
-from app.models.project import Project
 from app.models.api_category import ApiCategory
 from app.models.api_definition import ApiDefinition
+from app.models.project import Project
+from app.models.user import User
 from app.schemas.category import CategoryCreate, CategoryUpdate
-from app.utils.response import success
-from app.core.exceptions import raise_biz, ErrorCodes
 from app.services.permission_service import check_read_access, check_write_access
+from app.utils.response import success
 
 router = APIRouter(prefix="/projects/{project_id}/categories", tags=["API Categories"])
 
@@ -44,8 +45,9 @@ async def _build_tree(db: AsyncSession, project_id: int) -> list:
     all_apis = api_result.scalars().all()
 
     # 批量查询 case_count
-    from app.models.test_case import TestCase
     from sqlalchemy import func
+
+    from app.models.test_case import TestCase
     api_ids = [a.id for a in all_apis]
     case_count_map: dict[int, int] = {}
     if api_ids:

@@ -1,6 +1,7 @@
 """CI 集成 Pydantic 模型。"""
 
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 

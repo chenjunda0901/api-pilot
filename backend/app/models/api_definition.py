@@ -1,14 +1,15 @@
 from sqlalchemy import (
-    String,
-    Text,
-    Integer,
     Boolean,
     ForeignKey,
     Index,
+    Integer,
+    String,
+    Text,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
-from app.models.base import Base, TimestampMixin, SoftDeleteMixin
+
+from app.models.base import Base, SoftDeleteMixin, TimestampMixin
 
 
 class ApiDefinition(Base, TimestampMixin, SoftDeleteMixin):

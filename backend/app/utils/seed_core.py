@@ -5,37 +5,37 @@
 
 import json
 import logging
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.user import User
-from app.models.project import Project
-from app.models.project_member import ProjectMember
+from app.config import settings
 from app.models.api_category import ApiCategory
 from app.models.api_definition import ApiDefinition
+from app.models.environment import Environment
+from app.models.mock_rule import MockRule
+from app.models.project import Project
+from app.models.project_member import ProjectMember
+from app.models.report_step import ReportStep
+from app.models.scene_category import SceneCategory
+from app.models.scene_edge import SceneEdge
+from app.models.scene_step import SceneStep
 from app.models.test_case import TestCase
 from app.models.test_scene import TestScene
-from app.models.scene_category import SceneCategory
-from app.models.scene_step import SceneStep
-from app.models.scene_edge import SceneEdge
-from app.models.environment import Environment
+from app.models.user import User
 from app.models.variable import Variable
-from app.models.report_step import ReportStep
-from app.models.mock_rule import MockRule
 from app.utils.password import hash_password
-from app.config import settings
 
 # 从 seed_data 导入数据构建函数
 from app.utils.seed_data import (
     DEMO_PROJECT_NAME,
     _build_api_definitions,
-    _build_test_cases,
     _build_environments,
-    _build_scenes,
     _build_mock_rules,
     _build_reports,
+    _build_scenes,
+    _build_test_cases,
 )
 
 logger = logging.getLogger("seed")
@@ -754,7 +754,7 @@ async def copy_project_to_user(
 
         # ── 12. 复制报告步骤（原生 SQL） ──
         if report_map:
-            rids_str = ",".join(str(r) for r in report_map.keys())
+            rids_str = ",".join(str(r) for r in report_map)
             old_rpt_steps = (
                 await db.execute(
                     text(

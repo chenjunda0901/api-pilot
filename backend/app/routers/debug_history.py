@@ -3,8 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.middleware.auth import get_current_user
-from app.models.user import User
 from app.models.project import Project
+from app.models.user import User
 from app.schemas.debug_history import DebugHistoryOut
 from app.services.debug_history_service import DebugHistoryService
 from app.services.permission_service import check_read_access, check_write_access
@@ -48,7 +48,7 @@ async def get_history(
     _project: Project = Depends(check_read_access),
     db: AsyncSession = Depends(get_db),
 ):
-    from app.core.exceptions import raise_biz, ErrorCodes
+    from app.core.exceptions import ErrorCodes, raise_biz
     s = DebugHistoryService(db)
     item = await s.get(history_id)
     if not item:

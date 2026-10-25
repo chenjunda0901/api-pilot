@@ -17,15 +17,12 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel as PydanticBaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import raise_biz, ErrorCodes
-
-if TYPE_CHECKING:
-    pass
+from app.core.exceptions import ErrorCodes, raise_biz
 
 T = TypeVar("T")
 S = TypeVar("S", bound=PydanticBaseModel)

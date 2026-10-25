@@ -1,16 +1,16 @@
 import logging
 import secrets
+from datetime import UTC, datetime, timedelta
 
-from datetime import datetime, timedelta, UTC
-
-from sqlalchemy import select, func, delete as sa_delete, or_
+from sqlalchemy import delete as sa_delete
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import raise_biz, ErrorCodes
-from app.models.test_report import TestReport
-from app.models.report_step import ReportStep
-from app.models.test_scene import TestScene
+from app.core.exceptions import ErrorCodes, raise_biz
 from app.models.environment import Environment
+from app.models.report_step import ReportStep
+from app.models.test_report import TestReport
+from app.models.test_scene import TestScene
 from app.utils.json_helpers import safe_json_load
 
 logger = logging.getLogger("report")
@@ -591,7 +591,7 @@ class ReportService:
             logger.info(f"Cleaned {len(old_ids)} old reports")
 
     @staticmethod
-    def _compute_stress_metrics(steps: list, report_duration: float = None) -> dict:
+    def _compute_stress_metrics(steps: list, report_duration: float | None = None) -> dict:
         """从报告步骤中计算压测性能指标。
 
         对 stress 模式的报告，从 ReportStep 的 duration 数据计算：

@@ -14,7 +14,6 @@ from typing import Any
 
 from app.utils.http_client import validate_request_url
 
-
 _MAX_RESPONSE_SIZE = 100 * 1024  # 100KB
 
 
@@ -191,7 +190,7 @@ def parse_body(
                         # 先校验路径安全性（防路径遍历），再检查文件是否存在
                         safe_path = _validate_file_path(val)
                         if os.path.isfile(safe_path):
-                            file_handle = open(safe_path, "rb")
+                            file_handle = open(safe_path, "rb")  # noqa: SIM115 -- 句柄由 opened_files 统一在请求结束后关闭
                             opened_files.append(file_handle)
                             f[key] = (os.path.basename(safe_path), file_handle)
                         else:

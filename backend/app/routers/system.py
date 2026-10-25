@@ -1,17 +1,22 @@
+import logging
+import os
+import platform
+import time
+
+import psutil
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy import text, table as sa_table, delete as sa_delete
+from sqlalchemy import delete as sa_delete
+from sqlalchemy import table as sa_table
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.database import get_db, health_check as db_health_check
-from app.utils.response import success
+
+from app.config import settings
+from app.database import get_db
+from app.database import health_check as db_health_check
 from app.middleware.auth import require_admin
 from app.models.user import User
+from app.utils.response import success
 from app.utils.seed_core import _seed_fresh, copy_project_to_user
-from app.config import settings
-import logging
-import time
-import psutil
-import platform
-import os
 
 logger = logging.getLogger("seed")
 
@@ -186,8 +191,9 @@ async def migrate_old_users(
         return success({"message": "当前环境已禁用高危种子接口"}, code="SEED_ENDPOINT_DISABLED")
     """为所有没有 global_demo=0 项目的用户补发项目副本"""
     from sqlalchemy import select
-    from app.models.user import User as UserModel
+
     from app.models.project import Project
+    from app.models.user import User as UserModel
 
     result = await db.execute(select(UserModel).order_by(UserModel.id))
     all_users = result.scalars().all()

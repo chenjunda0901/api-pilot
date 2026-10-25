@@ -1,8 +1,8 @@
-from typing import Literal
-from datetime import datetime
 import re
-from pydantic import BaseModel, Field, field_validator
+from datetime import datetime
+from typing import Literal
 
+from pydantic import BaseModel, Field, field_validator
 
 ApiStatus = Literal["draft", "published", "deprecated"]
 

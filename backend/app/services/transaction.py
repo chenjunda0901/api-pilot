@@ -19,8 +19,8 @@
 from __future__ import annotations
 
 import logging
-from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -71,7 +71,7 @@ async def transaction_scope(
             # 非数据库异常：仍尝试 SAVEPOINT 回滚
             try:
                 await db.rollback()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
             logger.warning("transaction_scope unexpected error: %s", exc)
             if raise_on_error:
@@ -101,6 +101,6 @@ async def safe_commit(db: AsyncSession) -> bool:
         logger.warning("safe_commit failed: %s", exc)
         try:
             await db.rollback()
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         return False

@@ -2,11 +2,11 @@
 输入验证工具 - 防止 SQL 注入、XSS、命令注入等安全威胁
 """
 
-import re
 import html
-from typing import Any, Optional
+import re
 from dataclasses import dataclass
 from enum import Enum
+from typing import Any, Optional
 
 # 危险字符模式
 DANGEROUS_PATTERNS = {
@@ -295,7 +295,7 @@ class InputValidator:
                 if field in data:
                     validated_data[field] = data[field]
         
-        return ValidationResult(len(errors) == 0, errors, validated_data if errors else validated_data)
+        return ValidationResult(len(errors) == 0, errors, validated_data)
     
     @staticmethod
     def sanitize_filename(filename: str) -> str:
@@ -348,7 +348,7 @@ class InputValidator:
             else:
                 validated[field] = result.sanitized_value
         
-        return ValidationResult(len(errors) == 0, errors, validated if errors else validated)
+        return ValidationResult(len(errors) == 0, errors, validated)
 
 
 # 全局验证器实例

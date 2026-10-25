@@ -7,11 +7,10 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 
 from app.database import async_session_factory
-from app.models.test_report import TestReport
+from app.middleware.auth import decode_token
 from app.models.project import Project
 from app.models.project_member import ProjectMember
-
-from app.middleware.auth import decode_token
+from app.models.test_report import TestReport
 from app.services.ws_manager import ws_manager
 
 logger = logging.getLogger("ws_router")
