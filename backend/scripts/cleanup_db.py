@@ -107,7 +107,7 @@ async def cleanup_database(dry_run: bool = True):
                 )
                 print(f"   ✅ 用户 '{username}' 已删除")
         
-        # 4. 确保 admin 密码为 admin123
+        # 4. 确保 admin 密码为 admin123（演示默认密码）
         admin_password_hash = hash_password(ADMIN_PASSWORD)
         if not dry_run:
             await conn.execute(

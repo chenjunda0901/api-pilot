@@ -299,7 +299,7 @@ async def _get_or_create_admin(db: AsyncSession) -> "User | None":
     db.add(user)
     await db.flush()
     logger.info(
-        "[seed] admin created with default password 'admin123' (internal demo build)"
+        "[seed] admin created with default password 'admin123' (demo build)"
     )
     return user
 
