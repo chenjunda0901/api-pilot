@@ -2,7 +2,7 @@
 
 > 企业级接口自动化测试平台 — 支持 API 管理、测试用例编写、场景编排、定时调度和测试报告分析
 
-[![Backend CI](https://github.com/chenjunda0901/api-pilot/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/chenjunda0901/api-pilot/actions/workflows/backend-ci.yml) [![Frontend CI](https://github.com/chenjunda0901/api-pilot/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/chenjunda0901/api-pilot/actions/workflows/frontend-ci.yml) [![Docker](https://github.com/chenjunda0901/api-pilot/actions/workflows/docker-build.yml/badge.svg)](https://github.com/chenjunda0901/api-pilot/actions/workflows/docker-build.yml)
+[![CI](https://img.shields.io/badge/CI-GitHub_Actions_3_workflows-blue)](https://github.com/chenjunda0901/api-pilot/actions)
 
 [Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green) ![Vue](https://img.shields.io/badge/Vue-3.5-brightgreen) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue) ![License](https://img.shields.io/badge/License-MIT-yellow)
 
