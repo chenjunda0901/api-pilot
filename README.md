@@ -14,7 +14,6 @@
 - [技术栈](#技术栈)
 - [快速开始](#快速开始)
   - [本地开发启动](#本地开发启动)
-  - [Docker 一键启动](#docker-一键启动)
 - [目录结构](#目录结构)
 - [API 概览](#api-概览)
 - [执行引擎](#执行引擎)
@@ -72,7 +71,7 @@
 |------|---------|
 | 容器化 | Docker (多阶段构建) |
 | 编排 | Docker Compose |
-| CI | GitHub Actions (双 workflow) |
+| CI | GitHub Actions (4 workflows) |
 | 代码规范 | TypeScript Strict Mode + vue-tsc |
 
 ## 快速开始
@@ -88,7 +87,7 @@
 ### 1. 克隆项目
 
 ```bash
-git clone https://github.com/chenjunda0901/api-pilot.git
+git clone https://gitee.com/Lucifer701/api-pilot.git
 cd api-pilot
 ```
 
@@ -131,14 +130,9 @@ npm run dev
 
 ### 4. 访问系统
 
-打开浏览器访问 **`http://localhost:8080`**，使用以下演示账号登录：
+打开浏览器访问 **`http://localhost:8080`**。
 
-| 角色 | 用户名 | 密码 |
-|------|--------|------|
-| 管理员 | admin | admin123 |
-| 演示用户 | demo | demo123 |
-
-系统会在首次启动时自动填充演示项目和 API 数据。
+系统首次启动时自动执行数据库迁移，并创建演示项目与接口数据；管理员账号为 `admin`，初始密码由部署方在 seed 配置中设定，部署后请立即修改。
 
 ### (可选) Docker 部署
 
@@ -166,7 +160,7 @@ api-pilot/
 │   │   └── utils/          # 工具函数
 │   ├── alembic/            # 数据库迁移
 │   ├── data/               # SQLite 数据文件（首次启动自动创建）
-│   └── tests/              # 后端测试（18+ 测试用例）
+│   └── tests/              # 后端测试（冒烟：可运行性基线）
 ├── frontend/
 │   ├── src/
 │   │   ├── api/            # API 请求封装
@@ -183,12 +177,13 @@ api-pilot/
 │   └── e2e/                # E2E 测试（10 个 spec，14+ 测试用例）
 ├── .github/workflows/
 │   ├── backend-ci.yml      # 后端 CI：Ruff lint → pytest + coverage
-│   └── frontend-ci.yml     # 前端 CI：vue-tsc → build → E2E
+│   ├── frontend-ci.yml     # 前端 CI：vue-tsc → lint → build
+│   ├── frontend-e2e-nightly.yml  # E2E 夜间回归（Playwright）
+│   └── docker-build.yml    # Docker 镜像构建
 ├── Dockerfile.backend      # 后端 Docker 多阶段构建（可选）
 ├── Dockerfile.frontend     # 前端 Docker 多阶段构建（可选）
 ├── docker-compose.yml      # Docker Compose 编排（可选）
 ├── .dockerignore           # Docker 构建忽略规则
-└── docs/                   # 设计文档
 ```
 
 ## API 概览
@@ -250,9 +245,8 @@ cd backend
 # 运行全部测试
 pytest
 
-# 按模块运行
-pytest tests/test_apis/
-pytest tests/test_executor/
+# 运行单个文件
+pytest tests/test_smoke.py
 
 # 带覆盖率报告
 pytest --cov=app --cov-report=term-missing
@@ -276,7 +270,7 @@ cd frontend && npm run dev
 npx playwright test
 
 # 运行单个测试文件
-npx playwright test e2e/mock-rules.spec.ts
+npx playwright test e2e/user-08-power-user.spec.ts
 
 # 查看 HTML 报告
 npx playwright show-report
@@ -286,16 +280,17 @@ E2E 测试覆盖范围：
 
 | 测试文件 | 覆盖场景 |
 |---------|---------|
-| `auth.spec.ts` | 登录 / 注册 / 登出 |
-| `navigation.spec.ts` | 菜单导航 / 页面跳转 |
-| `acceptance.spec.ts` | 核心业务流程验收 |
-| `business-flow.spec.ts` | 业务流：创建项目 → 添加接口 → 编写用例 |
-| `5user-business-flow.spec.ts` | 多用户协作业务流 |
-| `complete-flow.spec.ts` | 完整端到端流程 |
-| `mock-rules.spec.ts` | Mock 规则 CRUD + 启用切换 |
-| `scene-categories.spec.ts` | 场景分类 CRUD |
-| `environments.spec.ts` | 环境管理 CRUD |
-| `error-scenarios.spec.ts` | 404 / 无权限 / 无效项目 / 控制台错误 |
+| `user-01-new-user.spec.ts` | 新用户注册与首次上手流程 |
+| `user-02-developer.spec.ts` | 开发者角色：接口定义与调试 |
+| `user-03-tester.spec.ts` | 测试角色：用例编写与执行 |
+| `user-04-qa-manager.spec.ts` | QA 经理角色：报告与质量看板 |
+| `user-05-project-admin.spec.ts` | 项目管理员：成员与权限管理 |
+| `user-06-doc-maintainer.spec.ts` | 文档维护角色 |
+| `user-07-mock-user.spec.ts` | Mock 规则配置与启用切换 |
+| `user-08-power-user.spec.ts` | 高频用户全功能操作 |
+| `user-09-readonly-guest.spec.ts` | 只访客权限边界（404 / 无权限） |
+| `user-10-concurrent.spec.ts` | 并发操作场景 |
+| `full-feature-test.spec.ts` | 全功能端到端回归 |
 
 ### CI/CD
 
@@ -331,12 +326,11 @@ E2E 测试覆盖范围：
 欢迎贡献代码！请遵循以下流程：
 
 1. **Fork 项目** 并创建你的特性分支
-2. **开发前阅读设计文档** — 见 `docs/` 目录
-3. **遵循代码规范**：
+2. **遵循代码规范**：
    - 后端：Ruff 规范（`ruff check backend/`）
    - 前端：TypeScript Strict Mode（`vue-tsc --noEmit`）
-4. **编写测试** — 新功能需包含对应的后端测试或前端 E2E 测试
-5. **提交前检查**：
+3. **编写测试** — 新功能需包含对应的后端测试或前端 E2E 测试
+4. **提交前检查**：
    ```bash
    # 后端
    cd backend && ruff check . && pytest
@@ -344,7 +338,7 @@ E2E 测试覆盖范围：
    # 前端
    cd frontend && vue-tsc --noEmit && npm run build
    ```
-6. **提交 PR** 到 `master` 分支，CI 自动运行
+5. **提交 PR** 到 `main` 分支，CI 自动运行
 
 ### 开发环境要求
 
