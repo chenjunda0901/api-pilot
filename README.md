@@ -2,6 +2,8 @@
 
 > 企业级接口自动化测试平台 — 支持 API 管理、测试用例编写、场景编排、定时调度和测试报告分析
 
+[![Backend CI](https://github.com/chenjunda0901/api-pilot/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/chenjunda0901/api-pilot/actions/workflows/backend-ci.yml) [![Frontend CI](https://github.com/chenjunda0901/api-pilot/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/chenjunda0901/api-pilot/actions/workflows/frontend-ci.yml) [![Docker](https://github.com/chenjunda0901/api-pilot/actions/workflows/docker-build.yml/badge.svg)](https://github.com/chenjunda0901/api-pilot/actions/workflows/docker-build.yml)
+
 [Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green) ![Vue](https://img.shields.io/badge/Vue-3.5-brightgreen) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue) ![License](https://img.shields.io/badge/License-MIT-yellow)
 
 ---
@@ -157,7 +159,7 @@ api-pilot/
 │   │   ├── core/           # 核心异常
 │   │   ├── middleware/     # 中间件（认证）
 │   │   ├── models/         # 数据模型（16 个）
-│   │   ├── routers/        # API 路由（14 个模块，76 个端点）
+│   │   ├── routers/        # API 路由（24 个模块，240+ 端点）
 │   │   ├── schemas/        # Pydantic 模型
 │   │   ├── services/       # 业务逻辑
 │   │   │   └── executor/   # 执行引擎（线性/图/断言/变量渲染）
@@ -297,26 +299,32 @@ E2E 测试覆盖范围：
 
 ### CI/CD
 
-项目使用 GitHub Actions 进行持续集成，包含两个独立 workflow：
+项目使用 GitHub Actions 进行持续集成（主仓库 GitHub，Gitee 为同步镜像），共四个 workflow：
 
-#### 后端 CI (`.github/workflows/backend-ci.yml`)
+#### 后端 CI（`.github/workflows/backend-ci.yml`，push/PR 触发）
 
 | 阶段 | 操作 |
 |------|------|
 | Lint | Ruff 代码规范检查 |
-| Test | pytest 运行全部测试 + 覆盖率报告 |
+| Audit | pip-audit 依赖安全审计 |
+| Test | pytest 冒烟测试 + 覆盖率报告 |
 
-触发条件：推送到 `master` 分支或针对 `master` 的 PR。
-
-#### 前端 CI (`.github/workflows/frontend-ci.yml`)
+#### 前端 CI（`.github/workflows/frontend-ci.yml`，push/PR 触发）
 
 | 阶段 | 操作 |
 |------|------|
 | Type Check | vue-tsc TypeScript 类型检查 |
+| Lint | ESLint 检查 |
 | Build | Vite 生产构建 |
-| E2E | 安装 Playwright 浏览器 → 启动后端 → 启动前端 → 运行 Playwright 测试 |
+| Audit | pnpm audit 依赖安全审计 |
 
-触发条件：推送到 `master` 分支或针对 `master` 的 PR。
+#### Docker 构建（`.github/workflows/docker-build.yml`，push/tag 触发）
+
+构建前后端镜像；已配置 `DOCKER_USERNAME` / `DOCKER_PASSWORD` secrets 时自动推送镜像仓库，未配置时仅构建验证。
+
+#### 前端 E2E（`.github/workflows/frontend-e2e-nightly.yml`，每日夜间 + 手动触发）
+
+启动后端与前端后运行 Playwright 全量 E2E（10 类角色用例），不阻塞日常 CI。
 
 ## 贡献指南
 
