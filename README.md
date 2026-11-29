@@ -2,8 +2,8 @@
 
 接口自动化测试平台：从接口管理、用例编写、场景编排，到批量执行与测试报告。后端 FastAPI + SQLAlchemy(async)，前端 Vue 3 + TypeScript，内置一套电商演示数据，克隆下来三分钟能跑通。
 
-[![CI](https://img.shields.io/badge/CI-GitHub_Actions_4_workflows-blue)](https://github.com/chenjunda0901/api-pilot/actions)
-[![Local CI](https://img.shields.io/badge/local%20CI-bash%20scripts%2Fci--local.sh-informational)](scripts/ci-local.sh)
+[![CI](https://img.shields.io/badge/CI-4%20workflows%20%C2%B7%20local%20reproducible-blue)](scripts/ci-local.sh)
+[![Tests](https://img.shields.io/badge/tests-112%20backend%20%2F%2073%20frontend-brightgreen)](#测试与质量)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)
 ![Vue](https://img.shields.io/badge/Vue-3.5-brightgreen)
@@ -138,7 +138,7 @@ docker compose -f docker-compose.prod.yml up -d   # 生产：PG + Redis + 4 work
 bash scripts/ci-local.sh      # 或 make ci
 ```
 
-CI 用 GitHub Actions，四个 workflow（后端 / 前端 / 镜像 / 夜间 E2E），触发条件、门禁与本地命令一一对应；细节见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#ci)。
+CI 定义在 `.github/workflows/`，四个 workflow（后端 / 前端 / 镜像 / 夜间 E2E），触发条件、门禁与本地命令一一对应；不需要等流水线，`scripts/ci-local.sh` 就能在本地跑同一套检查。细节见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#ci)。
 
 ## 目录结构
 
