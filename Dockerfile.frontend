@@ -11,8 +11,8 @@ WORKDIR /app
 # 先复制依赖文件，利用 Docker 缓存层
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
 
-# 使用 corepack 启用 pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate \
+# 使用 corepack 启用 pnpm（版本与 package.json 的 packageManager 对齐）
+RUN corepack enable && corepack prepare pnpm@11.8.0 --activate \
     && pnpm install --frozen-lockfile
 
 COPY frontend/ .

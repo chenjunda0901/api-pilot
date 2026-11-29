@@ -25,7 +25,7 @@ def upgrade() -> None:
     def _col_exists(table: str, col: str) -> bool:
         assert table.isidentifier(), f"Invalid table name: {table}"
         conn = _sqlite.connect(_db)
-        exists = col in [x[1] for x in conn.execute(sa.text(f"PRAGMA table_info({table})")).fetchall()]
+        exists = col in [x[1] for x in conn.execute(f"PRAGMA table_info({table})").fetchall()]
         conn.close()
         return exists
 

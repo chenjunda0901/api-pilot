@@ -2,7 +2,7 @@
 
 > 企业级接口自动化测试平台 — 支持 API 管理、测试用例编写、场景编排、定时调度和测试报告分析
 
-[![CI](https://img.shields.io/badge/CI-GitHub_Actions_3_workflows-blue)](https://github.com/chenjunda0901/api-pilot/actions)
+[![CI](https://img.shields.io/badge/CI-GitHub_Actions_4_workflows-blue)](https://github.com/chenjunda0901/api-pilot/actions) [![Local CI](https://img.shields.io/badge/local%20CI-bash%20scripts%2Fci--local.sh-informational)](scripts/ci-local.sh)
 
 [Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green) ![Vue](https://img.shields.io/badge/Vue-3.5-brightgreen) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue) ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -82,7 +82,7 @@
 |------|---------|
 | Python | >= 3.12 |
 | Node.js | >= 20 |
-| npm | >= 10 |
+| pnpm | 11.8（由 `packageManager` 锁定） |
 
 ### 1. 克隆项目
 
@@ -99,18 +99,17 @@ cd backend
 # 安装依赖
 pip install -r requirements.txt
 
-# 启动开发服务器（首次启动会自动执行数据库迁移并创建演示数据）
+# 启动开发服务器（首次启动自动建表并写入演示数据）
 python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 5000
 ```
 
 后端默认运行在 **`http://localhost:5000`**，API 文档地址 **`http://localhost:5000/docs`**。
 
-> **注意**：首次启动时系统会自动创建 SQLite 数据库文件（`data/api_pilot.db`）并执行 Alembic 数据库迁移。如手动需要执行迁移：
+> **关于建表与迁移**：本项目以 SQLAlchemy `Base.metadata.create_all` 作为建表权威——应用启动时自动建全量表并写入演示数据，**无需先执行任何迁移命令**。
 >
-> ```bash
-> cd backend
-> alembic upgrade head
-> ```
+> `backend/alembic/` 保留了历史增量迁移（2026-05 之后的结构变更记录）。需要注意的是：迁移基线只覆盖部分表，其余表由 `create_all` 创建，两者尚未完全对齐，因此**不建议对已有库直接执行 `alembic upgrade head`**（会因表已存在而中断）。迁移链重建（以 `create_all` 结果生成基线 + `alembic stamp head` 对齐存量库）已列入待办。
+>
+> 改表结构的正确姿势：先在 `app/models/` 修改模型，应用启动自动同步；对外发版时再补一条 Alembic 迁移，并在 CI 中校验。
 
 ### 3. 启动前端
 
@@ -120,10 +119,10 @@ python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 5000
 cd frontend
 
 # 安装依赖
-npm install
+pnpm install
 
 # 启动开发服务器
-npm run dev
+pnpm run dev
 ```
 
 前端默认运行在 **`http://localhost:8080`**，开发模式下 `/api` 请求自动代理到后端 5000 端口。
@@ -132,7 +131,7 @@ npm run dev
 
 打开浏览器访问 **`http://localhost:8080`**。
 
-系统首次启动时自动执行数据库迁移，并创建演示项目与接口数据。演示账号：`admin` / `admin123`（首次登录后请修改密码）。
+系统首次启动时自动建表，并创建演示项目与接口数据。演示账号：`admin` / `admin123`（首次登录后请修改密码）。
 
 ### (可选) Docker 部署
 
@@ -176,13 +175,16 @@ api-pilot/
 │   │   └── views/          # 页面视图
 │   └── e2e/                # E2E 测试（10 个 spec，14+ 测试用例）
 ├── .github/workflows/
-│   ├── backend-ci.yml      # 后端 CI：Ruff lint → pytest + coverage
-│   ├── frontend-ci.yml     # 前端 CI：vue-tsc → lint → build
+│   ├── backend-ci.yml      # 后端 CI：ruff → pytest+覆盖率 → 启动冒烟
+│   ├── frontend-ci.yml     # 前端 CI：typecheck → eslint → vitest → build
 │   ├── frontend-e2e-nightly.yml  # E2E 夜间回归（Playwright）
-│   └── docker-build.yml    # Docker 镜像构建
+│   └── docker-build.yml    # 镜像构建（可选推送）
+├── scripts/ci-local.sh     # 本地一键复现 CI（与 workflow 步骤等价）
+├── Makefile                # make ci / dev / test / lint 入口
 ├── Dockerfile.backend      # 后端 Docker 多阶段构建（可选）
 ├── Dockerfile.frontend     # 前端 Docker 多阶段构建（可选）
-├── docker-compose.yml      # Docker Compose 编排（可选）
+├── docker-compose.yml      # 单机编排（SQLite，可选）
+├── docker-compose.prod.yml # 生产编排（PostgreSQL + Redis + 4 worker）
 ├── .dockerignore           # Docker 构建忽略规则
 ```
 
@@ -239,6 +241,8 @@ Mock 服务支持灵活的规则配置，适用于前后端分离开发中的接
 
 ### 后端测试
 
+当前 112 个用例，覆盖执行引擎（断言/变量渲染/脚本沙箱）、Mock 场景匹配、SSRF 防护、导入器、指标聚合与健康探针。
+
 ```bash
 cd backend
 
@@ -246,10 +250,19 @@ cd backend
 pytest
 
 # 运行单个文件
-pytest tests/test_smoke.py
+pytest tests/test_mock_engine.py
 
-# 带覆盖率报告
-pytest --cov=app --cov-report=term-missing
+# 带覆盖率报告（CI 门禁 28%，当前基线 30%）
+pytest --cov=app --cov-report=term-missing --cov-fail-under=28
+```
+
+### 前端单元测试
+
+当前 73 个用例，覆盖工具层（safeAccess/deepEqual/json/retry/validation）、tabsStore、useSWR 与 useSubmitLock；覆盖率门禁 lines 65 / branches 55。
+
+```bash
+cd frontend
+pnpm exec vitest run --coverage
 ```
 
 ### 前端 E2E 测试
@@ -258,22 +271,22 @@ pytest --cov=app --cov-report=term-missing
 cd frontend
 
 # 安装 Playwright 浏览器（首次）
-npx playwright install chromium
+pnpm exec playwright install chromium
 
 # 启动后端（终端 1）
 cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port 5000
 
 # 启动前端（终端 2）
-cd frontend && npm run dev
+cd frontend && pnpm run dev
 
 # 运行 E2E 测试（终端 3）
-npx playwright test
+pnpm exec playwright test
 
 # 运行单个测试文件
-npx playwright test e2e/user-08-power-user.spec.ts
+pnpm exec playwright test e2e/user-08-power-user.spec.ts
 
 # 查看 HTML 报告
-npx playwright show-report
+pnpm exec playwright show-report
 ```
 
 E2E 测试覆盖范围：
@@ -294,32 +307,29 @@ E2E 测试覆盖范围：
 
 ### CI/CD
 
-项目使用 GitHub Actions 进行持续集成（主仓库 GitHub，Gitee 为同步镜像），共四个 workflow：
+持续集成定义在 `.github/workflows/`（Gitee 为主仓，GitHub 为镜像并承载 Actions）。四个 workflow：
 
-#### 后端 CI（`.github/workflows/backend-ci.yml`，push/PR 触发）
+| Workflow | 触发 | 内容 | 门禁 |
+|---|---|---|---|
+| `backend-ci.yml` | push/PR（`backend/**`） | ruff → pip-audit → pytest+覆盖率 → uvicorn 启动冒烟（`/api/health`） | 覆盖率 ≥ 28% |
+| `frontend-ci.yml` | push/PR（`frontend/**`） | vue-tsc → eslint → vitest+覆盖率 → vite build | 工具层 lines ≥ 65% / branches ≥ 55% |
+| `docker-build.yml` | push `main` / `v*` tag | buildx 构建前后端镜像；配置 `DOCKER_USERNAME`+`DOCKER_PASSWORD` 时推送，否则仅构建验证 | 构建成功 |
+| `frontend-e2e-nightly.yml` | 每日 04:30 / 手动 | 拉起后端+前端，Playwright 全量 E2E，失败上传 report/trace | E2E 全通过 |
 
-| 阶段 | 操作 |
-|------|------|
-| Lint | Ruff 代码规范检查 |
-| Audit | pip-audit 依赖安全审计 |
-| Test | pytest 冒烟测试 + 覆盖率报告 |
+工程约束：所有 workflow 都有 `permissions: contents: read`、`concurrency` 取消同分支重复运行、`timeout-minutes` 上限；pnpm 版本与 `package.json` 的 `packageManager`（11.8.0）对齐，避免 lockfile 漂移；后端 CI 额外验证"全新环境能起来"，不只跑单测。
 
-#### 前端 CI（`.github/workflows/frontend-ci.yml`，push/PR 触发）
+#### 本地一键复现
 
-| 阶段 | 操作 |
-|------|------|
-| Type Check | vue-tsc TypeScript 类型检查 |
-| Lint | ESLint 检查 |
-| Build | Vite 生产构建 |
-| Audit | pnpm audit 依赖安全审计 |
+CI 步骤都可在本地等价执行，不需要等 Actions：
 
-#### Docker 构建（`.github/workflows/docker-build.yml`，push/tag 触发）
+```bash
+bash scripts/ci-local.sh          # 后端 + 前端全量
+bash scripts/ci-local.sh backend  # 仅后端（ruff + pytest + 启动冒烟）
+bash scripts/ci-local.sh frontend # 仅前端（typecheck + lint + vitest + build）
 
-构建前后端镜像；已配置 `DOCKER_USERNAME` / `DOCKER_PASSWORD` secrets 时自动推送镜像仓库，未配置时仅构建验证。
-
-#### 前端 E2E（`.github/workflows/frontend-e2e-nightly.yml`，每日夜间 + 手动触发）
-
-启动后端与前端后运行 Playwright 全量 E2E（10 类角色用例），不阻塞日常 CI。
+# 或
+make ci
+```
 
 ## 贡献指南
 
@@ -332,11 +342,9 @@ E2E 测试覆盖范围：
 3. **编写测试** — 新功能需包含对应的后端测试或前端 E2E 测试
 4. **提交前检查**：
    ```bash
-   # 后端
-   cd backend && ruff check . && pytest
-   
-   # 前端
-   cd frontend && vue-tsc --noEmit && npm run build
+   bash scripts/ci-local.sh   # 等价于 CI 全流程
+   # 或分端执行
+   make ci-backend && make ci-frontend
    ```
 5. **提交 PR** 到 `main` 分支，CI 自动运行
 
@@ -346,7 +354,7 @@ E2E 测试覆盖范围：
 |------|---------|
 | Python | >= 3.12 |
 | Node.js | >= 20 |
-| npm | >= 10 |
+| pnpm | 11.8（由 `packageManager` 锁定） |
 | Docker (可选) | >= 24.0 |
 
 ## 设计文档

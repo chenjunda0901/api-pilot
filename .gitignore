@@ -162,3 +162,7 @@ frontend/har_*.json
 /test_export.json
 /e2e_final_report.md
 /landing-page.md
+# Test artifacts
+frontend/coverage/
+backend/coverage.xml
+backend/htmlcov/

@@ -1,7 +1,8 @@
 # ============================================================
 # API Pilot 前端 CI
-# 触发：推送到 main 或 PR 到 main
-# E2E 测试独立为 frontend-e2e-nightly.yml（夜间 + 手动触发）
+# 触发：push/PR 到 main（仅 frontend 或本文件变更）
+# 覆盖：pnpm 安装 → 类型检查 → ESLint → 单元测试(含覆盖率门禁) → 生产构建
+# E2E 独立在 frontend-e2e-nightly.yml
 # ============================================================
 
 name: Frontend CI
@@ -18,9 +19,18 @@ on:
       - 'frontend/**'
       - '.github/workflows/frontend-ci.yml'
 
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Typecheck + Lint + Test + Build
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     defaults:
       run:
@@ -30,10 +40,12 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 安装 pnpm
+      # 版本必须与 package.json 的 packageManager 一致，避免 lockfile 与 pnpm 版本漂移
+      - name: 安装 pnpm 11.8.0
         uses: pnpm/action-setup@v4
         with:
-          version: latest
+          version: 11.8.0
+          run_install: false
 
       - name: 设置 Node.js 20（含 pnpm 缓存）
         uses: actions/setup-node@v4
@@ -51,16 +63,19 @@ jobs:
       - name: ESLint 检查
         run: pnpm run lint
 
-      - name: 构建
+      - name: 单元测试（vitest + 覆盖率门禁）
+        run: pnpm exec vitest run --coverage
+
+      - name: 生产构建
         run: pnpm run build
 
       - name: 依赖安全审计
-        run: pnpm audit --audit-level moderate
+        run: pnpm audit --audit-level high
         continue-on-error: true
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: frontend-dist
           path: frontend/dist
+          retention-days: 7
