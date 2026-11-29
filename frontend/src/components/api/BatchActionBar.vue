@@ -4,16 +4,16 @@
       <span class="selected-count">已选择 {{ selectedIds.length }} 项</span>
       <div class="action-buttons">
         <el-button size="small" @click="$emit('move')">
-          <el-icon><Rank /></el-icon> 移动
+          <el-icon><Rank  size="1em" /></el-icon> 移动
         </el-button>
         <el-button size="small" @click="$emit('copy')">
-          <el-icon><CopyDocument /></el-icon> 复制
+          <el-icon><CopyDocument  size="1em" /></el-icon> 复制
         </el-button>
         <el-button size="small" type="danger" @click="$emit('delete')">
-          <el-icon><Delete /></el-icon> 删除
+          <el-icon><Delete  size="1em" /></el-icon> 删除
         </el-button>
         <el-button size="small" @click="$emit('clear')">
-          <el-icon><Close /></el-icon> 取消
+          <el-icon><Close  size="1em" /></el-icon> 取消
         </el-button>
       </div>
     </div>
@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { Delete, Close, CopyDocument, Rank } from '@element-plus/icons-vue'
+import { Trash2 as Delete, X as Close, Copy as CopyDocument, GripVertical as Rank } from 'lucide-vue-next'
 
 defineProps<{ selectedIds: number[] }>()
 defineEmits<{ move: []; copy: []; delete: []; clear: [] }>()

@@ -1350,7 +1350,10 @@ async function handleStepAction(cmd: string, step: SceneStepViewModel, index: nu
   if (cmd === 'delete') {
     try {
       await ElMessageBox.confirm(
-        t('scene.deleteStepConfirm'),
+        t('scene.deleteStepConfirmNamed', {
+          order: index + 1,
+          name: step.name || step.api_name || t('scene.unnamedStep'),
+        }),
         t('scene.warning'),
         { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
       )

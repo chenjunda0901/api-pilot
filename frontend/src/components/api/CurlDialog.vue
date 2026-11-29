@@ -4,7 +4,7 @@
       <pre class="curl-code">{{ curlCommand }}</pre>
       <div class="curl-actions">
         <el-button type="primary" @click="copyCurl">
-          <el-icon><DocumentCopy /></el-icon> Copy cURL
+          <el-icon><DocumentCopy  size="1em" /></el-icon> Copy cURL
         </el-button>
       </div>
     </div>
@@ -14,7 +14,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { msgSuccess, msgError } from '@/utils/message'
-import { DocumentCopy } from '@element-plus/icons-vue'
+import { Copy as DocumentCopy } from 'lucide-vue-next'
 
 const props = defineProps<{
   visible: boolean

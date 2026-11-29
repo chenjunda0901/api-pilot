@@ -4,7 +4,7 @@
       <div v-if="visible" class="search-overlay" @click.self="close">
         <div class="search-modal">
           <div class="search-input-wrap">
-            <el-icon class="search-icon"><Search /></el-icon>
+            <el-icon class="search-icon"><Search  size="1em" /></el-icon>
             <input
               ref="searchInputRef"
               v-model="query"
@@ -36,7 +36,7 @@
             <!-- 搜索历史（输入框为空且获得焦点时显示） -->
             <div v-if="showHistory && query.trim() === ''" class="history-section">
               <div class="group-header">
-                <el-icon><Clock /></el-icon>
+                <el-icon><Clock  size="1em" /></el-icon>
                 <span>{{ t('search.recent') }}</span>
               </div>
               <div
@@ -48,7 +48,7 @@
                 @mouseenter="activeIndex = i"
               >
                 <div class="item-icon history-icon">
-                  <el-icon><Clock /></el-icon>
+                  <el-icon><Clock  size="1em" /></el-icon>
                 </div>
                 <div class="item-info">
                   <span class="item-title">{{ item.query }}</span>
@@ -97,7 +97,7 @@
               </div>
               <EmptyState v-if="totalResults === 0 && query && !loading" illustration="search" :title="t('search.noResults')" />
               <div v-if="loading" class="loading-state">
-                <el-icon class="is-loading"><Loading /></el-icon>
+                <el-icon class="is-loading"><Loading  size="1em" /></el-icon>
                 <span>{{ t('search.searching') }}</span>
               </div>
             </template>
@@ -118,7 +118,7 @@
 import { ref, watch, nextTick, shallowRef, computed, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Search, Link, VideoPlay, Document, SetUp, Loading, Clock, DataAnalysis, MagicStick } from '@element-plus/icons-vue'
+import { Search, Link, Play as VideoPlay, FileText as Document, Settings as SetUp, Loader2 as Loading, Clock, BarChart3 as DataAnalysis, Wand2 as MagicStick } from 'lucide-vue-next'
 import { globalSearch, saveSearchHistory, getSearchHistory, clearSearchHistory, type SearchResult, type SearchHistoryItem } from '@/api/search'
 import { msgError } from '@/utils/message'
 import { logger } from '@/utils/logger'

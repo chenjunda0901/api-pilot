@@ -14,13 +14,13 @@
     
     <!-- 错误提示 -->
     <div v-if="error" class="field-error">
-      <el-icon class="error-icon"><WarningFilled /></el-icon>
+      <el-icon class="error-icon"><WarningFilled  size="1em" /></el-icon>
       <span>{{ friendlyError }}</span>
     </div>
     
     <!-- 成功提示 -->
     <div v-if="success" class="field-success">
-      <el-icon class="success-icon"><CircleCheckFilled /></el-icon>
+      <el-icon class="success-icon"><CircleCheckFilled  size="1em" /></el-icon>
       <span>{{ success }}</span>
     </div>
   </div>
@@ -28,7 +28,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { WarningFilled, CircleCheckFilled, InfoFilled, QuestionFilled } from '@element-plus/icons-vue'
+import { AlertTriangle as WarningFilled, CircleCheck as CircleCheckFilled, Info as InfoFilled, HelpCircle as QuestionFilled } from 'lucide-vue-next'
 
 interface Props {
   hint?: string

@@ -66,6 +66,14 @@ async def health():
     return resp
 
 
+@router.get("/metrics", summary="Prometheus 指标（根路径别名）", include_in_schema=False)
+async def metrics_alias():
+    """Prometheus 抓取惯例是无前缀 /metrics；实现复用 /api/v1/metrics。"""
+    from app.routers.system import metrics as system_metrics
+
+    return await system_metrics()
+
+
 @router.get("/health/live", summary="Liveness 探针")
 async def health_live():
     """Liveness：仅判断应用是否存活，不做依赖检查。"""

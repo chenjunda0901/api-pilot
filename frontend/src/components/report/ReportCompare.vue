@@ -27,7 +27,7 @@
 
     <!-- 已选择基准报告，等待对比 -->
     <div v-else-if="baselineId && compareResults.length === 0" class="compare-placeholder">
-      <el-icon :size="48" class="placeholder-icon loading-icon"><Loading /></el-icon>
+      <el-icon :size="48" class="placeholder-icon loading-icon"><Loading  size="1em" /></el-icon>
       <p class="placeholder-text">已选择基准报告，正在准备对比...</p>
       <p class="placeholder-hint">对比功能正在完善中，敬请期待</p>
       <el-button type="primary" size="small" @click="showBasicCompare" style="margin-top: 16px">
@@ -91,7 +91,7 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import type { TestReport } from '../../types'
-import { ChartBarIcon, TrendingUpIcon, TrendingDownIcon, MinusIcon, Loading } from '@element-plus/icons-vue'
+import { BarChart3 as ChartBarIcon, TrendingUp as TrendingUpIcon, TrendingDown as TrendingDownIcon, Minus as MinusIcon, Loader2 as Loading } from 'lucide-vue-next'
 
 const TrendingUp = TrendingUpIcon
 const TrendingDown = TrendingDownIcon

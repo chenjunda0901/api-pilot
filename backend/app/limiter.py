@@ -4,10 +4,14 @@
 信任 X-Forwarded-For / X-Real-IP 头，防止未受信来源伪造 IP 绕过限流。
 """
 
+import logging
+
 from fastapi import Request
 from slowapi import Limiter
 
 from app.config import settings
+
+logger = logging.getLogger("api_pilot.limiter")
 
 
 def get_real_client_ip(request: Request) -> str:
@@ -44,4 +48,21 @@ def _ip_in_cidr(ip: str, cidr: str) -> bool:
         return False
 
 
-limiter = Limiter(key_func=get_real_client_ip, default_limits=[])
+def _build_limiter() -> Limiter:
+    """配置了 REDIS_URL 时用共享计数，否则进程内计数。
+
+    多 worker 部署下进程内计数等于把限流阈值放大 N 倍，必须走 Redis。
+    """
+    if settings.REDIS_URL:
+        try:
+            return Limiter(
+                key_func=get_real_client_ip,
+                default_limits=[],
+                storage_uri=settings.REDIS_URL,
+            )
+        except Exception as exc:  # pragma: no cover - 依赖缺失时
+            logger.warning("Redis 限流后端不可用，降级内存实现: %s", exc)
+    return Limiter(key_func=get_real_client_ip, default_limits=[])
+
+
+limiter = _build_limiter()

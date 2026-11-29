@@ -146,8 +146,8 @@ function formatTime(val: string | undefined | null): string {
   color: var(--success-text);
 }
 .history-change-type.update {
-  background: rgba(90, 152, 199, 0.1);
-  color: #3a78a5;
+  background: var(--color-primary-alpha-10);
+  color: var(--primary-700);
 }
 .history-change-type.delete {
   background: var(--error-bg);

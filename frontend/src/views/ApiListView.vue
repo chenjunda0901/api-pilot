@@ -168,9 +168,7 @@
                 <code class="api-path">{{ api.path }}</code>
               </td>
               <td class="col-status">
-                <span class="status-tag" :class="api.status?.toLowerCase() || 'draft'">
-                  {{ statusLabel(api.status) }}
-                </span>
+                <StatusBadge :variant="api.status" :label="statusLabel(api.status)" size="sm" />
               </td>
               <td class="col-time">
                 <span class="time-text">{{ formatTime(api.updated_at) }}</span>
@@ -220,6 +218,7 @@ import type { ApiError } from '@/types/common'
 import { ElMessageBox } from 'element-plus'
 import SkeletonTable from '@/components/SkeletonTable.vue'
 import HttpMethodBadge from '@/components/common/HttpMethodBadge.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import PageLayout from '@/components/common/PageLayout.vue'
 
 

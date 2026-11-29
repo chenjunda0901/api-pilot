@@ -15,6 +15,7 @@ from app.core.exceptions import BizError
 from app.database import async_session_factory, engine, warmup_pool
 from app.limiter import limiter
 from app.middleware.idempotency import IdempotencyMiddleware
+from app.middleware.metrics import MetricsMiddleware
 from app.middleware.request_logging import StructuredRequestLoggingMiddleware
 from app.middleware.request_tracking import RequestTrackingMiddleware
 from app.middleware.timeout import RequestTimeoutMiddleware
@@ -128,6 +129,9 @@ app.add_middleware(IdempotencyMiddleware)
 
 # 阶段 4 增强：请求级超时（默认 30s，X-Request-Timeout 头可覆盖）
 app.add_middleware(RequestTimeoutMiddleware)
+
+# 可观测性：Prometheus HTTP 指标（最外层，超时/异常响应也能被统计）
+app.add_middleware(MetricsMiddleware)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)

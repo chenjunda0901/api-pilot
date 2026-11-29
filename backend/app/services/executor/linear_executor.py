@@ -67,12 +67,19 @@ from app.services.executor.assertion_engine import (
     jsonpath_get,
     run_assertions,
 )
+from app.services.executor.condition_eval import evaluate_condition
+from app.services.executor.report_builder import (
+    build_report_step,
+    merge_persisted_vars,
+    sanitize_error_message,
+)
 from app.services.executor.request_builder import (
     build_headers,
     build_url,
     parse_body,
     truncate_response,
 )
+from app.services.executor.variable_context import build_variables
 from app.services.executor.variable_renderer import (
     find_undefined_variables,
     format_undefined_error,
@@ -110,11 +117,19 @@ _TOTAL_TIMEOUT_SECONDS = int(os.getenv("API_PILOT_TOTAL_TIMEOUT", "300"))
 _EXECUTE_ALL_TIMEOUT_SECONDS = int(os.getenv("API_PILOT_EXECUTE_ALL_TIMEOUT", "1800"))
 
 
+def _observe_scene(scene_id: int, duration: float, success: bool) -> None:
+    """把场景执行耗时写进 Prometheus 指标；失败不影响主流程。"""
+    try:
+        from app.middleware.metrics import registry
+
+        registry.observe_scene(duration, success)
+    except Exception:  # pragma: no cover - 指标不可用不应影响执行
+        logger.debug("metrics observe_scene failed for scene %s", scene_id, exc_info=True)
+
+
 def _sanitize_error_message(exc: Exception) -> str:
-    """对写入报告的异常信息做脱敏处理，避免敏感信息泄露。"""
-    exc_name = type(exc).__name__
-    # 只保留异常类型和通用信息，不包含 str(exc) 的完整内容（可能含路径/连接串）
-    return f"{exc_name}: 步骤执行异常，详情请查看服务端日志"
+    """对写入报告的异常信息做脱敏处理（实现见 report_builder）。"""
+    return sanitize_error_message(exc)
 
 
 class LinearExecutor:
@@ -752,55 +767,13 @@ class LinearExecutor:
     def _create_report_step(
         self, report_id: int, step: SceneStep, result_dict: dict
     ) -> ReportStep:
-        """统一创建 ReportStep，消除三处重复构造。"""
-        # 合并前置和后置脚本输出
-        script_parts = []
-        if result_dict.get("pre_script_output"):
-            script_parts.append("[前置脚本] " + result_dict["pre_script_output"])
-        if result_dict.get("post_script_output"):
-            script_parts.append("[后置脚本] " + result_dict["post_script_output"])
-
-        script_error_parts = []
-        if result_dict.get("pre_script_error"):
-            script_error_parts.append("[前置脚本] " + result_dict["pre_script_error"])
-        if result_dict.get("post_script_error"):
-            script_error_parts.append("[后置脚本] " + result_dict["post_script_error"])
-
-        return ReportStep(
-            report_id=report_id,
-            scene_step_id=step.id,
-            api_id=step.api_id,
-            sort_order=step.sort_order,
-            status=result_dict.get("status", "error"),
-            duration=result_dict.get("duration", 0),
-            request_url=result_dict.get("request_url", ""),
-            request_method=result_dict.get("request_method", ""),
-            request_headers=json.dumps(result_dict.get("request_headers", {})),
-            request_body=result_dict.get("request_body", ""),
-            response_status=result_dict.get("response_status", 0),
-            response_headers=json.dumps(result_dict.get("response_headers", {})),
-            response_body=result_dict.get("response_body", ""),
-            assertions=json.dumps(result_dict.get("assertions", [])),
-            error_message=result_dict.get("error_message"),
-            script_output="\n".join(script_parts) if script_parts else None,
-            script_error="\n".join(script_error_parts) if script_error_parts else None,
-        )
+        """统一创建 ReportStep（实现见 report_builder，保持调用点不变）。"""
+        return build_report_step(report_id, step, result_dict)
 
     @staticmethod
     def _merge_persisted_vars(existing_vars: list, changed_vars: dict) -> None:
-        """将变更变量合并到已有的变量列表（就地更新）。
-
-        key 已存在则更新 value，不存在则追加。
-        """
-        for key, value in changed_vars.items():
-            found = False
-            for v in existing_vars:
-                if isinstance(v, dict) and v.get("key") == key:
-                    v["value"] = value
-                    found = True
-                    break
-            if not found:
-                existing_vars.append({"key": key, "value": value, "enabled": True})
+        """将变更变量合并到已有列表（实现见 report_builder）。"""
+        merge_persisted_vars(existing_vars, changed_vars)
 
     async def execute_step(self, step_id: int, env_id: int, user_id: int) -> dict:
         """执行单一步骤（调试模式），不持久化报告。
@@ -948,6 +921,12 @@ class LinearExecutor:
             select(TestScene).where(TestScene.project_id == project_id)
         )
         scenes = result.scalars().all()
+        max_concurrency = self._max_concurrency()
+        if max_concurrency > 1 and len(scenes) > 1:
+            return await self._execute_all_concurrent(
+                scenes, env_id, user_id, max_concurrency
+            )
+
         report_ids = []
         execute_all_start = time.time()
         for scene in scenes:
@@ -959,9 +938,12 @@ class LinearExecutor:
                     len(report_ids),
                 )
                 break
+            started = time.perf_counter()
+            success = False
             try:
                 report_id = await self.execute(scene.id, env_id, user_id)
                 report_ids.append(report_id)
+                success = True
             except (ValueError, KeyError, OSError, httpx.HTTPError) as e:
                 logger.error(
                     "Scene %d execution failed: %s: %s", scene.id, type(e).__name__, e
@@ -974,7 +956,69 @@ class LinearExecutor:
                     e,
                     exc_info=True,
                 )
+            finally:
+                _observe_scene(scene.id, time.perf_counter() - started, success)
         return report_ids
+
+    @staticmethod
+    def _max_concurrency() -> int:
+        try:
+            from app.config import settings
+
+            return max(1, int(getattr(settings, "SCENE_MAX_CONCURRENCY", 1)))
+        except Exception:  # pragma: no cover - 配置异常时退回顺序
+            return 1
+
+    async def _execute_all_concurrent(
+        self, scenes, env_id: int, user_id: int, max_concurrency: int
+    ) -> list[int]:
+        """并发执行多个场景。
+
+        每个场景使用独立的 DB 会话（同一个 AsyncSession 不能并发），
+        session 数由 Semaphore 限制，避免打爆连接池。
+        结果保持与 scenes 相同的顺序，便于前端展示。
+        """
+        from app.database import background_db_session
+
+        semaphore = asyncio.Semaphore(max_concurrency)
+        started_at = time.time()
+        results: dict[int, int] = {}
+
+        async def run_one(scene) -> None:
+            async with semaphore:
+                remaining = _EXECUTE_ALL_TIMEOUT_SECONDS - (time.time() - started_at)
+                if remaining <= 0:
+                    logger.warning("execute_all 总超时，跳过场景 %d", scene.id)
+                    return
+                scene_started = time.perf_counter()
+                success = False
+                try:
+                    async with background_db_session() as session:
+                        executor = LinearExecutor(session)
+                        try:
+                            report_id = await asyncio.wait_for(
+                                executor.execute(scene.id, env_id, user_id),
+                                timeout=remaining,
+                            )
+                            results[scene.id] = report_id
+                            success = True
+                        finally:
+                            await executor.close()
+                except TimeoutError:
+                    logger.error("Scene %d execution timeout", scene.id)
+                except Exception as exc:
+                    logger.error(
+                        "Scene %d execution failed: %s: %s",
+                        scene.id,
+                        type(exc).__name__,
+                        exc,
+                        exc_info=True,
+                    )
+                finally:
+                    _observe_scene(scene.id, time.perf_counter() - scene_started, success)
+
+        await asyncio.gather(*(run_one(scene) for scene in scenes))
+        return [results[scene.id] for scene in scenes if scene.id in results]
 
     async def _execute_step(
         self,
@@ -1527,44 +1571,8 @@ class LinearExecutor:
         """executor close: do NOT close the global HTTP client (managed by app lifecycle)."""
 
     def _eval(self, expression: str, variables: dict) -> bool:
-        """安全评估条件表达式。
-
-        使用 simpleeval 库执行仅支持基本运算和变量引用的安全评估，
-        不执行任意 Python 代码。解析异常时安全返回 False，
-        不中断执行流程。
-
-        Args:
-            expression: 条件表达式字符串，如 "status == 200"
-            variables: 当前变量上下文
-
-        Returns:
-            条件是否成立
-        """
-        try:
-            from simpleeval import SimpleEval
-
-            s = SimpleEval(
-                names=copy.deepcopy(variables),
-                functions=None,  # 禁止所有函数调用
-            )
-            # 沙箱加固：禁止属性访问、类型遍历、方法调用
-            s.types = []  # 禁止类型引用（如 __class__）
-            s.max_call_depth = 0  # 禁止函数调用链
-            return bool(s.eval(expression))
-        except (
-            NameNotDefined,
-            InvalidExpression,
-            TypeError,
-            ValueError,
-            SyntaxError,
-        ) as e:
-            logger.warning(
-                "Condition evaluation failed, skipping step: %s (%s: %s)",
-                expression,
-                type(e).__name__,
-                e,
-            )
-            return False
+        """条件表达式安全求值（实现见 condition_eval）。"""
+        return evaluate_condition(expression, variables)
 
     async def _build_variables(
         self,
@@ -1572,37 +1580,7 @@ class LinearExecutor:
         project_id: int | None = None,
         _project_global_vars: dict | None = None,
     ) -> dict:
-        """从环境配置构建变量字典。
-
-        _project_global_vars: 可选，预加载的项目全局变量（避免重复查询 Project 表）。
-
-        Returns:
-            变量键值字典
-        """
-        vars_dict = {}
-        # 1. 加载项目全局变量（优先使用预加载结果，避免 N+1 查询）
-        if project_id and _project_global_vars:
-            vars_dict.update(_project_global_vars)
-        elif project_id:
-            # 兜底：未预加载时仍按需查询（仅首次调用）
-            try:
-                proj_result = await self.db.execute(
-                    select(Project).where(Project.id == project_id)
-                )
-                proj = proj_result.scalar_one_or_none()
-                if proj and proj.global_variables:
-                    for v in safe_json_load(proj.global_variables, []):
-                        if (
-                            isinstance(v, dict)
-                            and v.get("key")
-                            and v.get("enabled", True)
-                        ):
-                            vars_dict[v["key"]] = v.get("value", "")
-            except (OSError, ValueError) as e:
-                logger.warning("加载项目全局变量失败: %s: %s", type(e).__name__, e)
-        # 2. 环境变量覆盖同名全局变量
-        if env:
-            for v in safe_json_load(env.variables, []):
-                if isinstance(v, dict) and v.get("key"):
-                    vars_dict[v["key"]] = v.get("value", "")
-        return vars_dict
+        """从环境与项目全局变量构建上下文（实现见 variable_context）。"""
+        return await build_variables(
+            self.db, env, project_id, _project_global_vars
+        )

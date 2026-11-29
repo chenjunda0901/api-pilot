@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.config import settings
 
@@ -65,43 +66,63 @@ async def _retry_async_operation(operation, max_retries: int = DB_MAX_RETRIES):
     raise last_error
 
 
+def build_connect_args(url: str) -> dict:
+    """按数据库方言生成正确驱动参数。
+
+    不同驱动参数名不通用：
+    - aiosqlite: check_same_thread / timeout（连接锁等待）
+    - asyncpg: timeout（秒）、command_timeout、server_settings.statement_timeout
+    - psycopg2: connect_timeout、options="-c statement_timeout=ms"
+
+    历史上统一传 connect_timeout 对 asyncpg 不生效，语句级超时形同虚设；
+    这里按方言区分，避免生产换库后超时保护失效。
+    """
+    if url.startswith("sqlite"):
+        return {"check_same_thread": False, "timeout": DB_CONNECTION_TIMEOUT}
+    if url.startswith("postgresql+asyncpg"):
+        return {
+            "timeout": DB_CONNECTION_TIMEOUT,
+            "command_timeout": DB_QUERY_TIMEOUT,
+            "server_settings": {
+                "statement_timeout": str(DB_QUERY_TIMEOUT * 1000),
+                "application_name": "api-pilot",
+            },
+        }
+    if url.startswith("postgresql"):
+        return {
+            "connect_timeout": DB_CONNECTION_TIMEOUT,
+            "options": f"-c statement_timeout={DB_QUERY_TIMEOUT * 1000}",
+        }
+    return {}
+
+
 def _create_engine_with_retry(max_retries: int = 3):
     """创建数据库引擎，带重试机制"""
     last_error = None
     for attempt in range(max_retries):
         try:
-            if settings.DATABASE_URL.startswith("sqlite"):
+            url = settings.DATABASE_URL
+            connect_args = build_connect_args(url)
+            if url.startswith("sqlite"):
                 engine = create_async_engine(
-                    settings.DATABASE_URL,
+                    url,
                     echo=False,
-                    connect_args={
-                        "check_same_thread": False,
-                        "timeout": DB_CONNECTION_TIMEOUT,
-                    },
+                    connect_args=connect_args,
                     pool_pre_ping=True,
-                    # SQLite 使用 NullPool，每次获取新连接
-                    poolclass=None,  # 让 SQLAlchemy 自动选择
+                    # SQLite 使用 NullPool：文件库并发写入由 WAL 串行化，
+                    # 连接池反而放大锁竞争
+                    poolclass=NullPool,
                 )
             else:
-                # 阶段 4：PostgreSQL 增加 connect_timeout 与 statement_timeout
-                # statement_timeout 由 SQLAlchemy 通过 connect_args 传递到 server_side_binding
-                connect_args: dict = {"connect_timeout": DB_CONNECTION_TIMEOUT}
-                if settings.DATABASE_URL.startswith("postgresql"):
-                    # statement_timeout 单位为毫秒，PostgreSQL 服务端生效
-                    connect_args["options"] = (
-                        f"-c statement_timeout={DB_QUERY_TIMEOUT * 1000}"
-                    )
                 engine = create_async_engine(
-                    settings.DATABASE_URL,
+                    url,
                     echo=False,
                     pool_pre_ping=True,
                     pool_size=20,
                     max_overflow=10,
                     pool_recycle=3600,
-                    # 连接池超时配置
                     pool_timeout=30,
                     connect_args=connect_args,
-                    # 空闲连接回收
                 )
             return engine
         except Exception as e:
@@ -179,6 +200,25 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 @asynccontextmanager
 async def get_background_db() -> AsyncGenerator[AsyncSession, None]:
     """非 FastAPI 上下文专属：用于定时任务或后台异步线程中，防止 Session 泄漏"""
+    session = async_session_factory()
+    try:
+        yield session
+        await session.commit()
+    except Exception as e:
+        await session.rollback()
+        logger.error("后台任务独立会话异常，已回滚: %s", str(e))
+        raise
+    finally:
+        await session.close()
+
+
+@asynccontextmanager
+async def background_db_session() -> AsyncGenerator[AsyncSession, None]:
+    """异步上下文版本的独立会话，供并发批量执行等场景使用。
+
+    与 get_background_db 语义一致，但可用 ``async with`` 直接管理生命周期，
+    退出时提交、异常时回滚、始终关闭。
+    """
     session = async_session_factory()
     try:
         yield session

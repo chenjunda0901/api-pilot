@@ -12,7 +12,23 @@ export default defineConfig({
   test: {
     // 只跑 src 下的单元测试，e2e 目录由 Playwright 负责
     include: ['src/**/*.{test,spec}.{ts,js}'],
-    environment: 'node',
+    environment: 'jsdom',
+    coverage: {
+      provider: 'v8',
+      // 覆盖率口径：已建立测试契约的核心工具层（新增模块必须同时补测试并加入此列表）
+      include: [
+        'src/utils/deepEqual.ts',
+        'src/utils/json.ts',
+        'src/utils/retry.ts',
+        'src/utils/safeAccess.ts',
+        'src/utils/validation.ts',
+        'src/stores/tabsStore.ts',
+        'src/composables/useSubmitLock.ts',
+        'src/composables/useSWR.ts',
+      ],
+      exclude: ['**/__tests__/**', '**/*.spec.ts'],
+      thresholds: { lines: 65, functions: 60, statements: 65, branches: 55 },
+    },
   },
   css: {
     devSourcemap: false,

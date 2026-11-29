@@ -180,6 +180,6 @@ onUnmounted(() => {
 .period-btn.active {
   color: var(--primary-600, #1a73e8);
   background: var(--surface-card, #fff);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-xs);
 }
 </style>

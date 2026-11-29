@@ -118,9 +118,7 @@
         />
         <div class="report-card-body" @click="goToDetail(r.id)">
           <div class="report-card-top">
-            <span class="status-tag" :class="r.displayStatus === 'success' ? 'success' : r.displayStatus === 'failed' ? 'failed' : r.displayStatus === 'interrupted' ? 'warning' : r.displayStatus === 'running' ? 'warning' : ''">
-              {{ statusLabel(r.displayStatus || r.status) }}
-            </span>
+            <StatusBadge :variant="r.displayStatus || r.status" :label="statusLabel(r.displayStatus || r.status)" size="sm" />
           </div>
           <div class="report-card-meta">
             <span class="scene-name">{{ r.scene_name || $t('report.sceneLabel') }}</span>
@@ -302,6 +300,7 @@ import { useSubmitLock } from '../composables/useSubmitLock'
 import { useAsync } from '../composables/useAsync'
 import { downloadBlob } from '../utils/download'
 import PageLayout from '../components/common/PageLayout.vue'
+import StatusBadge from '../components/common/StatusBadge.vue'
 
 import { BarChart3, Download } from 'lucide-vue-next'
 import * as echarts from 'echarts/core'

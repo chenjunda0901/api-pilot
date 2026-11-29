@@ -43,7 +43,7 @@
           </el-select>
           <el-input v-model="cond.value" placeholder="Expected value" size="small" class="w-cond-val" />
           <el-button type="danger" link size="small" class="btn-delete" @click="rule.conditions!.splice(i, 1)">
-            <el-icon><Delete /></el-icon>
+            <el-icon><Delete  size="1em" /></el-icon>
           </el-button>
         </div>
         <el-button size="small" class="btn-add" @click="addCondition" :icon="Plus">Add Condition</el-button>
@@ -96,7 +96,7 @@
           <el-input :model-value="key" size="small" class="w-header-key" disabled />
           <el-input :model-value="val" size="small" class="flex-1" @update:model-value="(v: string) => updateHeader(key as string, v)" />
           <el-button type="danger" link size="small" class="btn-delete" @click="removeHeader(key as string)">
-            <el-icon><Delete /></el-icon>
+            <el-icon><Delete  size="1em" /></el-icon>
           </el-button>
         </div>
         <el-button size="small" class="btn-add" @click="addHeader" :icon="Plus">Add Header</el-button>
@@ -112,7 +112,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Delete, Plus } from '@element-plus/icons-vue'
+import { Trash2 as Delete, Plus } from 'lucide-vue-next'
 
 interface MockCondition {
   field: string

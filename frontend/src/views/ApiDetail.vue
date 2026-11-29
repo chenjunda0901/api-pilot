@@ -31,7 +31,7 @@
           <div class="api-hero-summary-row">
             <code class="api-hero-path-code">{{ apiData.path || '/' }}</code>
             <span class="api-hero-meta-inline">
-              <span v-if="apiData.status" class="api-status-badge" :class="apiData.status || 'draft'">{{ statusLabel }}</span>
+              <StatusBadge :variant="apiData.status || 'draft'" :label="statusLabel" size="sm" />
               <span v-if="apiData.auth?.type && apiData.auth.type !== 'none'">{{ apiData.auth.type }}</span>
             </span>
             <span v-if="apiData.tags && apiData.tags.length > 0" class="api-hero-tags">
@@ -345,6 +345,7 @@ import DocsPreview from "../components/DocsPreview.vue"
 import DocEditorTab from "../components/DocEditorTab.vue"
 import EmptyState from "../components/EmptyState.vue"
 import HttpMethodBadge from "../components/common/HttpMethodBadge.vue"
+import StatusBadge from "../components/common/StatusBadge.vue"
 import BreadcrumbNav from "../components/common/BreadcrumbNav.vue"
 import type { BreadcrumbItem } from "../components/common/BreadcrumbNav.vue"
 import { listSnapshots, diffSnapshots, restoreSnapshot, type Snapshot, type SnapshotDiff } from "../api/snapshots"

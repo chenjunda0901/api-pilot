@@ -106,6 +106,13 @@ class Settings:
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     REPORT_RETENTION_DAYS: int = int(os.getenv("REPORT_RETENTION_DAYS", "30"))
 
+    # 可观测性：Prometheus /metrics 是否采集 HTTP 指标
+    METRICS_ENABLED: bool = os.getenv("METRICS_ENABLED", "1").lower() not in ("0", "false", "no")
+    # 分布式状态后端（幂等缓存 / 限流）；留空则使用进程内实现
+    REDIS_URL: str = os.getenv("REDIS_URL", "")
+    # 批量场景执行并发度：1=顺序（旧行为），>1 时每个场景独立 DB 会话
+    SCENE_MAX_CONCURRENCY: int = max(1, int(os.getenv("SCENE_MAX_CONCURRENCY", "1")))
+
     def __init__(self):
         # 开发环境自动查找可用端口，生产环境使用配置的端口
         env = os.getenv("ENVIRONMENT", "development")

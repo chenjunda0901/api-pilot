@@ -2,15 +2,15 @@
   <el-tooltip :content="isDark ? 'Switch to Light' : 'Switch to Dark'" placement="bottom">
     <el-button link class="theme-toggle" @click="toggleTheme" :aria-label="isDark ? 'Switch to Light' : 'Switch to Dark'">
       <el-icon :size="18" aria-hidden="true">
-        <Moon v-if="!isDark" />
-        <Sunny v-else />
+        <Moon v-if="!isDark" size="1em" />
+        <Sunny v-else size="1em" />
       </el-icon>
     </el-button>
   </el-tooltip>
 </template>
 
 <script setup lang="ts">
-import { Moon, Sunny } from '@element-plus/icons-vue'
+import { Moon, Sun as Sunny } from 'lucide-vue-next'
 import { useTheme } from '@/composables/useTheme'
 
 const { isDark, toggleTheme } = useTheme()

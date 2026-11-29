@@ -141,7 +141,7 @@ function formatValue(val: string | undefined | null): string {
   overflow: hidden;
 }
 .assertion-item.failed { border-color: var(--color-error-200); background: var(--color-error-50); }
-html.dark .assertion-item.failed { background: rgba(217, 107, 107, 0.06); }
+html.dark .assertion-item.failed { background: var(--color-error-alpha-06); }
 .assertion-item.passed { border-color: var(--color-success-200); }
 .assertion-row {
   display: flex;
@@ -191,6 +191,6 @@ html.dark .assertion-item.failed { background: rgba(217, 107, 107, 0.06); }
 }
 .compare-value.expected { background: var(--color-primary-50); color: var(--color-primary-700); }
 .compare-value.actual { background: var(--color-error-50); color: var(--color-error-700); }
-html.dark .compare-value.expected { background: rgba(93, 117, 175, 0.12); color: var(--color-primary-300); }
-html.dark .compare-value.actual { background: rgba(217, 107, 107, 0.12); color: var(--color-error-300); }
+html.dark .compare-value.expected { background: var(--color-primary-alpha-12); color: var(--color-primary-300); }
+html.dark .compare-value.actual { background: var(--color-error-alpha-12); color: var(--color-error-300); }
 </style>

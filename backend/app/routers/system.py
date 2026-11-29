@@ -14,6 +14,7 @@ from app.config import settings
 from app.database import get_db
 from app.database import health_check as db_health_check
 from app.middleware.auth import require_admin
+from app.middleware.metrics import registry
 from app.models.user import User
 from app.utils.response import success
 from app.utils.seed_core import _seed_fresh, copy_project_to_user
@@ -56,12 +57,17 @@ async def health_check():
 
 @router.get("/metrics", summary="Prometheus 指标", description="返回 Prometheus 格式的系统指标")
 async def metrics():
-    """返回系统运行指标（Prometheus 格式）"""
+    """返回系统运行指标（Prometheus 格式）。
+
+    - HTTP：QPS、状态码分布、延迟直方图、慢请求、路由 top50、并发数
+    - 执行引擎：场景执行次数/失败数/累计耗时
+    - 进程：uptime、RSS/VMS、CPU、线程、FD
+    """
     uptime = time.time() - _start_time
     process = psutil.Process(os.getpid())
     mem_info = process.memory_info()
 
-    metrics_text = f"""# HELP api_pilot_uptime_seconds Application uptime in seconds
+    process_metrics = f"""# HELP api_pilot_uptime_seconds Application uptime in seconds
 # TYPE api_pilot_uptime_seconds gauge
 api_pilot_uptime_seconds {uptime:.2f}
 
@@ -89,6 +95,7 @@ api_pilot_open_fds {process.num_handles() if platform.system() == 'Windows' else
 # TYPE api_pilot_process_start_time_seconds gauge
 api_pilot_process_start_time_seconds {_start_time}
 """
+    metrics_text = registry.render_http() + "\n" + process_metrics
     return Response(content=metrics_text, media_type="text/plain; version=0.0.4; charset=utf-8")
 
 

@@ -20,7 +20,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from app.services.idempotency import IdempotencyError, IdempotencyStore, default_store
+from app.services.idempotency import IdempotencyError, IdempotencyStore
 
 logger = logging.getLogger("api_pilot.idempotency")
 
@@ -31,6 +31,18 @@ REPLAY_HEADER: str = "X-Idempotent-Replay"
 HASH_HEADER: str = "X-Idempotent-Hash"
 
 _WRITE_METHODS: frozenset[str] = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+_DEFAULT_STORE = None
+
+
+def _get_default_store():
+    """惰性构造：配置了 REDIS_URL 用共享存储，否则进程内 LRU。"""
+    global _DEFAULT_STORE
+    if _DEFAULT_STORE is None:
+        from app.services.redis_store import build_idempotency_store
+
+        _DEFAULT_STORE = build_idempotency_store()
+    return _DEFAULT_STORE
 
 
 def _fingerprint_request(method: str, path: str, body: bytes) -> str:
@@ -62,7 +74,7 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
         ttl_seconds: int = DEFAULT_TTL_SECONDS,
     ) -> None:
         super().__init__(app)
-        self.store = store or default_store
+        self.store = store or _get_default_store()
         self.ttl_seconds = ttl_seconds
 
     async def dispatch(

@@ -766,7 +766,7 @@ async function handleProjectCommand(cmd: string) {
   padding: 0 20px;
   height: 36px;
   background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
-  color: #fff;
+  color: var(--text-on-primary);
   border: none;
   border-radius: var(--radius-lg);
   cursor: pointer;
