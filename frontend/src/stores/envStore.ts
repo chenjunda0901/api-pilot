@@ -183,7 +183,7 @@ export const useEnvStore = defineStore("env", () => {
           }
         }) as Environment[]
       }, { ttl: 60000 })
-      environments.value = data as Environment[]
+      environments.value = data
       restorePersistedEnv()
     } catch (err) {
       logger.error('[envStore] fetchEnvs failed:', err)

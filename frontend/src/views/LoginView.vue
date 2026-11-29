@@ -46,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { ref, reactive, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { msgSuccess, msgError } from '../utils/message'
@@ -198,8 +198,9 @@ async function handleLogin() {
     }
     // 登录失败后自动聚焦到用户名输入框
     nextTick(() => {
-      formRef.value?.$el?.querySelector('.el-form-item.is-error input')?.focus()
-        ?? document.getElementById('login-username')?.focus()
+      const errorInput = formRef.value?.$el?.querySelector('.el-form-item.is-error input') as HTMLElement | null
+      if (errorInput) errorInput.focus()
+      else document.getElementById('login-username')?.focus()
     }).catch(() => { /* ignore focus failure */ })
   } finally {
     clearTimeout(timer)

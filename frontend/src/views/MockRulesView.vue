@@ -640,7 +640,6 @@ import { useFormValidation } from "@/composables/useFormValidation"
 import { useDebounce } from "@/composables/useDebounce"
 import { useVirtualScroll } from "@/composables/useVirtualScroll"
 import SkeletonTable from "@/components/SkeletonTable.vue"
-import EmptyState from "@/components/EmptyState.vue"
 import PageLayout from "@/components/common/PageLayout.vue"
 
 import TestPanel from "@/components/TestPanel.vue"
@@ -714,7 +713,7 @@ const jsonError = computed(() => {
   try {
     JSON.parse(form.response_body)
     return ""
-  } catch (e: unknown) {
+  } catch {
     return $t('mockRules.jsonFormatError')
   }
 })
@@ -844,7 +843,7 @@ async function doGenerateFromSchema() {
     bodyType.value = 'json'
     schemaGenDialogVisible.value = false
     msgSuccess($t('mockRules.mockDataGenerated'))
-  } catch (e: unknown) {
+  } catch {
     msgError($t('mockRules.generateFailedMsg'))
   } finally {
     schemaGenLoading.value = false
@@ -1047,7 +1046,7 @@ const saveRule = () => saveLock.run(async () => {
     }
     await loadRules()
     showDialog.value = false
-  } catch (e: unknown) {
+  } catch {
     msgError($t('mockRules.saveFailedMsg'))
   }
 })
@@ -1058,7 +1057,7 @@ async function toggleRule(rule: MockRule) {
     await request.put(`/projects/${projectId.value}/mock-rules/${rule.id}`, { enabled: !rule.enabled })
     msgSuccess(rule.enabled ? $t('mockRules.disabled') : $t('mockRules.enabled'))
     await loadRules()
-  } catch (e: unknown) {
+  } catch {
     msgError($t('mockRules.toggleFailedMsg'))
   }
 }
@@ -1103,7 +1102,7 @@ async function confirmDelete(rule: MockRule) {
     await request.delete(`/projects/${projectId.value}/mock-rules/${rule.id}`)
     msgSuccess($t('mockRules.ruleDeleted'))
     await loadRules()
-  } catch (e: unknown) {
+  } catch {
     msgError($t('mockRules.deleteFailedMsg'))
   }
 }
@@ -1143,7 +1142,7 @@ async function doClearCallLogs() {
     await clearMockCallLogs(projectId.value)
     msgSuccess($t('mockRules.logsCleared'))
     await loadCallLogs()
-  } catch (e: unknown) {
+  } catch {
     msgError($t('mockRules.clearLogsFailed'))
   } finally {
     clearingLogs.value = false

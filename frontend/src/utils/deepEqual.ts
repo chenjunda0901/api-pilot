@@ -10,8 +10,8 @@
  * @returns 是否相等
  */
 export function deepEqual(a: unknown, b: unknown): boolean {
-  // 处理 null 和 undefined
-  if (a === b) return true
+  // 处理 null 和 undefined（NaN 不等于自身，需要显式比较）
+  if (Object.is(a, b)) return true
   
   // 处理 null 和 undefined 差异
   if (a == null || b == null) return a === b
@@ -68,6 +68,7 @@ export function deepEqualAll(...values: unknown[]): boolean {
  */
 export function deepClone<T>(obj: T): T {
   if (obj === null || typeof obj !== 'object') return obj
+  if (obj instanceof Date) return new Date(obj.getTime()) as unknown as T
   if (Array.isArray(obj)) {
     return obj.map(item => deepClone(item)) as unknown as T
   }

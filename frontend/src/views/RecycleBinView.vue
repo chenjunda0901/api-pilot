@@ -154,7 +154,7 @@ async function restoreItem(id: number) {
       msgWarning($t('recycleBin.parentDeletedRestoredToRoot'))
     }
     void loadItems()
-  } catch (e: unknown) {
+  } catch {
     msgError($t('recycleBin.restoreFailed'))
   } finally {
     restoring.value = null

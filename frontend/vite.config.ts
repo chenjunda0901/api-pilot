@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -9,6 +9,11 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
+  test: {
+    // 只跑 src 下的单元测试，e2e 目录由 Playwright 负责
+    include: ['src/**/*.{test,spec}.{ts,js}'],
+    environment: 'node',
+  },
   css: {
     devSourcemap: false,
     // lightningcss 是 Vite 8 默认 CSS 处理器，保留它但用 esbuild 做压缩，

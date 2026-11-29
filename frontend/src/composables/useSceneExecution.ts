@@ -316,11 +316,9 @@ export function useSceneExecution(options: SceneExecutionOptions) {
     if (pollTimer || !currentReportId) return
 
     logger.info('[Execution] Falling back to polling')
-    let pollCount = 0
 
     pollTimer = setInterval(async () => {
       if (!currentReportId) return
-      pollCount++
       try {
         const res = await request.get(`/projects/${projectId}/reports/${currentReportId}`)
         const data = res.data

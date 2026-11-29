@@ -38,7 +38,7 @@ export function createSWRCache() {
 
     // 缓存过期 → 返回 stale 数据 + 后台刷新
     if (entry && Date.now() >= entry.expiresAt) {
-      refreshInBackground(key, fetcher, ttl)
+      void refreshInBackground(key, fetcher, ttl)
       return Promise.resolve(entry.data)
     }
 
@@ -64,7 +64,7 @@ export function createSWRCache() {
     return promise
   }
 
-  async function refreshInBackground<T>(key: string, fetcher: () => Promise<T>, ttl: number): Promise<void> {
+  function refreshInBackground<T>(key: string, fetcher: () => Promise<T>, ttl: number): void {
     // 已有进行中的刷新，忽略
     if (pendingRefreshes.has(key)) return
 

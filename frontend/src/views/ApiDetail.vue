@@ -7,7 +7,7 @@
       <div class="page-head-content">
         <div class="api-hero-main compact">
           <h1 class="page-title">
-            <span class="api-method-badge" :class="String(apiData.method).toLowerCase()">{{ apiData.method }}</span>
+            <HttpMethodBadge :method="apiData.method" />
             <span
               v-if="!editingName"
               class="api-name-display"
@@ -319,7 +319,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
-import { ElMessageBox, ElMessage } from "element-plus"
+import { ElMessageBox } from "element-plus"
 import { getApi, testApi, createApi, updateApi, listApiCases, duplicateApi, type ApiDetail, type ApiTestResult } from "../api/apis"
 import { getCase, deleteCase as deleteCaseApi, runCase as runCaseApi, createApiCase } from "../api/cases"
 import { runPreScript, runPostScript } from "../utils/scriptRunner"
@@ -328,7 +328,6 @@ import { useEnvStore } from "../stores/envStore"
 import { useApiStore } from "../stores/apiStore"
 import { useTabsStore } from "../stores/tabsStore"
 import { usePendingApiStore } from "../stores/pendingApiStore"
-import { useProjectStore } from "../stores/projectStore"
 import { MSG } from "../constants/messages"
 import { msgSuccess, msgError } from "../utils/message"
 import { logger, isSilentAuthError } from "../utils/logger"
@@ -344,9 +343,8 @@ import AssertionTab from "../components/AssertionTab.vue"
 import CasesTab from "../components/CasesTab.vue"
 import DocsPreview from "../components/DocsPreview.vue"
 import DocEditorTab from "../components/DocEditorTab.vue"
-import DiffViewer from "../components/common/DiffViewer.vue"
-import SkeletonTable from "../components/SkeletonTable.vue"
 import EmptyState from "../components/EmptyState.vue"
+import HttpMethodBadge from "../components/common/HttpMethodBadge.vue"
 import BreadcrumbNav from "../components/common/BreadcrumbNav.vue"
 import type { BreadcrumbItem } from "../components/common/BreadcrumbNav.vue"
 import { listSnapshots, diffSnapshots, restoreSnapshot, type Snapshot, type SnapshotDiff } from "../api/snapshots"
@@ -356,16 +354,13 @@ import SaveCaseDialog from "../components/SaveCaseDialog.vue"
 import CodeSnippetDialog from "../components/CodeSnippetDialog.vue"
 
 import VariableExtractTab from "../components/VariableExtractTab.vue"
-import CodeEditor from "../components/CodeEditor.vue"
 import type CodeEditorType from "../components/CodeEditor.vue"
 
 import BodyEditor from "../components/BodyEditor.vue"
 import ResponsePanel from "../components/ResponsePanel.vue"
 import { useKeyboardShortcut } from "../composables/useKeyboardShortcut"
-import { Edit as EditIcon, ChevronDown, HelpCircle } from "lucide-vue-next"
+import { Edit as EditIcon, HelpCircle } from "lucide-vue-next"
 
-import { MdEditor } from "md-editor-v3"
-import "md-editor-v3/lib/style.css"
 import { listTags, type TagItem } from "../api/tags"
 
 const { canEdit } = useProjectPermission()
@@ -447,7 +442,6 @@ const sending = ref(false)
 const editorStore = useEditorStore()
 const envStore = useEnvStore()
 const { requireLogin } = useRequireLogin()
-const projectStore = useProjectStore()
 
 // 接口名称编辑
 const editingName = ref(false)
@@ -602,7 +596,7 @@ function detectDefaultTab(api: ApiDetailFormData): string {
   if (api?.assertions?.length > 0) return "assertions"
   return "params"
 }
-const topHeight = ref(40)
+const topHeight = ref(34)
 const resizeHandleRef = ref<HTMLElement | null>(null)
 const detailBodyRef = ref<HTMLElement | null>(null)
 
@@ -626,7 +620,7 @@ async function loadApiData() {
   // 重置状态
   pageLoading.value = !skipLoading
   activeParamTab.value = "params"
-  topHeight.value = 40
+  topHeight.value = 34
   // 清除旧 API 的响应数据
   responseData.value = null
   // 从 sessionStorage 恢复上次响应（非新建接口时）
@@ -830,11 +824,6 @@ async function loadSnapshots() {
   }
 }
 
-function changeTypeLabel(type: string): string {
-  const map: Record<string, string> = { create: t('apiDetail.changeTypeCreate'), update: t('apiDetail.changeTypeUpdate'), delete: t('apiDetail.changeTypeDelete') }
-  return map[type] || type
-}
-
 async function onSelectSnapshot(snap: Snapshot) {
   if (selectedSnapshotId.value === snap.id) {
     selectedSnapshotId.value = null
@@ -874,11 +863,6 @@ async function onRestoreSnapshot() {
   } catch {
     msgError(t('apiDetail.rollbackFailed'))
   }
-}
-
-function formatTime(iso: string | null | undefined): string {
-  if (!iso) return "--"
-  try { return new Date(iso).toLocaleString() } catch { return iso }
 }
 
 const isResizing = ref(false)
@@ -1607,7 +1591,7 @@ async function copyCase(caseId: number) {
   try {
     const res = await getCase(projectId, caseId)
     const c = res.data || {}
-    await createApiCase(projectId, apiData.value.id!, {
+    await createApiCase(projectId, apiData.value.id, {
       name: (c.name || t('apiDetail.unnamedCase')) + t('apiDetail.copySuffix'),
       priority: c.priority ?? "P1",
       description: c.description || "",
@@ -1737,7 +1721,7 @@ onMounted(async () => {
   const savedSplit = localStorage.getItem("api-detail-split-v")
   if (savedSplit) {
     const rawParsed = parseFloat(savedSplit)
-    topHeight.value = isNaN(rawParsed) ? 40 : Math.min(45, Math.max(15, rawParsed))
+    topHeight.value = isNaN(rawParsed) ? 34 : Math.min(45, Math.max(15, rawParsed))
   }
   // 并行发起所有独立请求，减少串行等待
   const apiPromise = loadApiData()

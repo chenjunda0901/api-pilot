@@ -58,93 +58,92 @@ async def register(
     req: RegisterRequest, request: Request, db: AsyncSession = Depends(get_db)
 ):
     try:
-        async with db.begin():
-            service = AuthService(db)
+        service = AuthService(db)
 
-            # 邮箱唯一性检查：防止重复注册
-            if req.email:
-                email_check = await db.execute(
-                    select(User).where(User.email == req.email)
-                )
-                if email_check.scalar_one_or_none():
-                    raise_biz(ErrorCodes.AUTH_EMAIL_EXISTS, "邮箱已被注册")
-
-            user = await service.register(req)
-            # 注册成功后自动登录：生成 access_token + refresh_token
-            from app.middleware.auth import create_access_token, create_refresh_token
-            from app.models.refresh_token import RefreshToken as RTModel
-
-            access_token = create_access_token(user.id)
-            refresh_token = create_refresh_token(user.id)
-            # 保存 refresh token 到 sessions 表
-            rt = RTModel(
-                user_id=user.id,
-                token=refresh_token,
-                expires_at=datetime.now(UTC)
-                + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
-                is_revoked=False,
+        # 邮箱唯一性检查：防止重复注册
+        if req.email:
+            email_check = await db.execute(
+                select(User).where(User.email == req.email)
             )
-            db.add(rt)
-            # 为新用户创建独立的演示项目副本
-            from app.models.project import Project
-            from app.models.project_member import ProjectMember
-            from app.utils.seed_core import copy_project_to_user
+            if email_check.scalar_one_or_none():
+                raise_biz(ErrorCodes.AUTH_EMAIL_EXISTS, "邮箱已被注册")
 
-            tpl_result = await db.execute(
-                select(Project).where(Project.global_demo == 1).limit(1)
+        user = await service.register(req)
+        # 注册成功后自动登录：生成 access_token + refresh_token
+        from app.middleware.auth import create_access_token, create_refresh_token
+        from app.models.refresh_token import RefreshToken as RTModel
+
+        access_token = create_access_token(user.id)
+        refresh_token = create_refresh_token(user.id)
+        # 保存 refresh token 到 sessions 表
+        rt = RTModel(
+            user_id=user.id,
+            token=refresh_token,
+            expires_at=datetime.now(UTC)
+            + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+            is_revoked=False,
+        )
+        db.add(rt)
+        # 为新用户创建独立的演示项目副本
+        from app.models.project import Project
+        from app.models.project_member import ProjectMember
+        from app.utils.seed_core import copy_project_to_user
+
+        tpl_result = await db.execute(
+            select(Project).where(Project.global_demo == 1).limit(1)
+        )
+        template = tpl_result.scalar_one_or_none()
+        if template:
+            await copy_project_to_user(
+                db, template.id, user.id, nickname=user.nickname or user.username
             )
-            template = tpl_result.scalar_one_or_none()
-            if template:
-                await copy_project_to_user(
-                    db, template.id, user.id, nickname=user.nickname or user.username
+        else:
+            # 无演示模板时，创建一个空白默认项目，确保用户始终有可用项目
+            default_project = Project(
+                name=f"{user.nickname or user.username} 的项目",
+                description="默认项目",
+                created_by=user.id,
+                global_demo=0,
+                is_public=False,
+            )
+            db.add(default_project)
+            await db.flush()
+            db.add(
+                ProjectMember(
+                    project_id=default_project.id, user_id=user.id, role="owner"
                 )
-            else:
-                # 无演示模板时，创建一个空白默认项目，确保用户始终有可用项目
-                default_project = Project(
-                    name=f"{user.nickname or user.username} 的项目",
-                    description="默认项目",
-                    created_by=user.id,
-                    global_demo=0,
-                    is_public=False,
-                )
-                db.add(default_project)
-                await db.flush()
-                db.add(
-                    ProjectMember(
-                        project_id=default_project.id, user_id=user.id, role="owner"
-                    )
-                )
+            )
 
-            # 将 refresh_token 设置为 httpOnly cookie（防 XSS 盗取）
-            refresh_token_str = refresh_token
-            reg_cookies = None
-            if refresh_token_str:
-                reg_cookies = [
-                    {
-                        "key": REFRESH_TOKEN_COOKIE_NAME,
-                        "value": refresh_token_str,
-                        "max_age": REFRESH_TOKEN_COOKIE_MAX_AGE,
-                        "httponly": True,
-                        "secure": COOKIE_SECURE,
-                        "samesite": "lax",
-                        "path": "/",
-                    }
-                ]
-
-            return success(
+        # 将 refresh_token 设置为 httpOnly cookie（防 XSS 盗取）
+        refresh_token_str = refresh_token
+        reg_cookies = None
+        if refresh_token_str:
+            reg_cookies = [
                 {
-                    "access_token": access_token,
-                    "user": {
-                        "id": user.id,
-                        "username": user.username,
-                        "nickname": user.nickname,
-                        "email": user.email,
-                        "role": user.role,
-                        "created_at": str(user.created_at),
-                    },
+                    "key": REFRESH_TOKEN_COOKIE_NAME,
+                    "value": refresh_token_str,
+                    "max_age": REFRESH_TOKEN_COOKIE_MAX_AGE,
+                    "httponly": True,
+                    "secure": COOKIE_SECURE,
+                    "samesite": "lax",
+                    "path": "/",
+                }
+            ]
+
+        return success(
+            {
+                "access_token": access_token,
+                "user": {
+                    "id": user.id,
+                    "username": user.username,
+                    "nickname": user.nickname,
+                    "email": user.email,
+                    "role": user.role,
+                    "created_at": str(user.created_at),
                 },
-                cookies=reg_cookies,
-            )
+            },
+            cookies=reg_cookies,
+        )
     except IntegrityError as e:
         # 捕获数据库唯一约束冲突（username 或 email 重复）
         await db.rollback()

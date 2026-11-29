@@ -1,6 +1,6 @@
 import { defineStore } from "pinia"
 import { ref, computed } from "vue"
-import request, { setMemoryToken, getMemoryToken, refreshToken } from "@/api/request"
+import { setMemoryToken, getMemoryToken, refreshToken } from "@/api/request"
 import { logger } from "@/utils/logger"
 import { register as apiRegister, login as apiLogin, logout as apiLogout, getMe } from "@/api/auth"
 import { markAuthReady } from "@/router"

@@ -655,4 +655,28 @@ html.dark :deep(.btn-send-g:hover) {
     0 4px 18px var(--color-primary-alpha-30),
     0 2px 6px var(--color-black-alpha-16);
 }
+/* ── 移动端：方法/域名与 URL、操作按钮分行，避免 URL 被挤成一条缝 ── */
+@media (max-width: 767px) {
+  .unified-bar {
+    flex-wrap: wrap;
+    overflow: visible;
+    height: auto;
+    padding: 4px 0;
+    row-gap: 6px;
+  }
+  .url-wrapper {
+    order: 5;
+    flex: 1 1 100%;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 4px;
+  }
+  .action-group {
+    margin-left: auto;
+    padding: 0 var(--space-1);
+    border-left: none;
+    height: auto;
+  }
+  .bar-sep { display: none; }
+}
+
 </style>

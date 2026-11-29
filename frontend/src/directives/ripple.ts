@@ -24,8 +24,8 @@ export const vRipple: Directive = {
   },
 }
 
-function createRipple(this: HTMLElement, event: MouseEvent) {
-  const el = this
+function createRipple(event: MouseEvent) {
+  const el = event.currentTarget as HTMLElement
   const rect = el.getBoundingClientRect()
 
   const ripple = document.createElement('span')

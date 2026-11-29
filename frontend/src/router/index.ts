@@ -1,7 +1,7 @@
 import { ref } from "vue"
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from "vue-router"
 import { logger } from "@/utils/logger"
-import request, { getMemoryToken, refreshToken } from "../api/request"
+import { getMemoryToken, refreshToken } from "../api/request"
 
 export const routeLoading = ref(false)
 
@@ -153,12 +153,6 @@ export function resetAuthState(): void {
 export function markAuthReady(): void {
   _authReady = true
   _authCheckPromise = null
-}
-
-function getRefreshTokenFromCookie(): string | null {
-  if (typeof document === 'undefined') return null
-  const match = document.cookie.match(/(?:^|; )api_pilot_refresh_token=([^;]*)/)
-  return match ? decodeURIComponent(match[1]) : null
 }
 
 /**

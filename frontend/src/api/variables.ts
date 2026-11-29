@@ -44,19 +44,27 @@ export interface EffectiveVariablesResponse {
   effective: Record<string, string>
 }
 
+/** 未知值安全转字符串，避免对象被拼成 [object Object] */
+function toText(value: unknown, fallback = ''): string {
+  if (value === null || value === undefined || value === '') return fallback
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value)
+  return JSON.stringify(value)
+}
+
 /** 后端 _to_dict 输出 → 前端 Variable（字段名映射） */
 function _fromApi(item: Record<string, unknown>): Variable {
   return {
     id: Number(item.id),
-    key: String(item.name ?? ''),
-    value: String(item.value ?? ''),
-    scope: (SCOPE_FROM_API[String(item.scope ?? 'project')] ?? 'project') as VariableScope,
+    key: toText(item.name),
+    value: toText(item.value),
+    scope: SCOPE_FROM_API[toText(item.scope, 'project')] ?? 'project',
     scope_id: (item.scope_id as number | null) ?? null,
-    scope_name: String(item.scope ?? ''),
+    scope_name: toText(item.scope),
     encrypted: Boolean(item.is_secret),
     description: (item.description as string) || undefined,
     masked: Boolean(item.is_secret),
-    updated_at: String(item.created_at ?? ''),
+    updated_at: toText(item.created_at),
   }
 }
 
@@ -78,7 +86,7 @@ export function listVariables(projectId: number, scope?: VariableScope) {
       total: res.data?.total ?? 0,
       page: res.data?.page ?? 1,
       page_size: res.data?.page_size ?? 50,
-    } as ListVariablesResult,
+    },
   }))
 }
 
@@ -139,5 +147,5 @@ export function getVariableReferences(projectId: number, variableKey: string) {
  * 5 层作用域解析由后端 VariableResolver 在 /variables/resolve 中处理。
  */
 export function getEffectiveVariables(_projectId: number, _params?: { environment_id?: number; scene_id?: number; case_id?: number }) {
-  return Promise.resolve({ data: { layers: [], effective: {} } as EffectiveVariablesResponse })
+  return Promise.resolve({ data: { layers: [], effective: {} } })
 }

@@ -1,6 +1,6 @@
 import re
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class RegisterRequest(BaseModel):
@@ -9,13 +9,15 @@ class RegisterRequest(BaseModel):
     nickname: str = Field(default="", max_length=100)
     email: str = Field(default="", max_length=255)
 
-    @validator('username')
+    @field_validator('username')
+    @classmethod
     def validate_username(cls, v):
         if not re.match(r'^[a-zA-Z0-9_]+$', v):
             raise ValueError('用户名只能包含字母、数字和下划线')
         return v
 
-    @validator('email')
+    @field_validator('email')
+    @classmethod
     def validate_email(cls, v):
         if not v:
             return v
@@ -42,7 +44,8 @@ class ProfileUpdate(BaseModel):
     nickname: str = Field(default="", max_length=50)
     email: str = Field(default="", max_length=100)
 
-    @validator('email')
+    @field_validator('email')
+    @classmethod
     def validate_email(cls, v: str) -> str:
         if v and not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', v):
             raise ValueError('邮箱格式不正确')

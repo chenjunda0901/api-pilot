@@ -192,7 +192,6 @@
 <script setup lang="ts">
 import { ref, computed, reactive } from "vue"
 import { useRouter, useRoute } from "vue-router"
-import { useI18n } from "vue-i18n"
 import { ElMessageBox } from "element-plus"
 import { msgSuccess, msgError } from "../utils/message"
 import type { ApiError } from "../types/common"
@@ -216,7 +215,6 @@ defineEmits<{ search: []; 'toggle-sidebar': [] }>()
 
 const router = useRouter()
 const route = useRoute()
-const { t } = useI18n()
 const userStore = useUserStore()
 const projectStore = useProjectStore()
 const envStore = useEnvStore()
@@ -227,10 +225,6 @@ const { canManageMembers, canManageSettings, canExport, canEdit } = useProjectPe
 const showProfileDialog = ref(false)
 const projectSearchKeyword = ref("")
 const projectDropdownVisible = ref(false)
-
-function toggleProjectDropdown() {
-  projectDropdownVisible.value = !projectDropdownVisible.value
-}
 
 function onProjectDropdownVisibleChange(visible: boolean) {
   projectDropdownVisible.value = visible

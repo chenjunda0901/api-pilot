@@ -7,11 +7,6 @@ import { forkSeedProject } from '../api/projects'
 import { logger } from '../utils/logger'
 import { msgSuccess } from '../utils/message'
 
-const READ_ONLY_ROLES = ['viewer', 'read', 'guest']
-const EDIT_ROLES = ['editor', 'owner', 'admin']
-const MANAGE_ROLES = ['owner', 'admin']
-const MEMBER_ROLES = ['member', 'editor', 'owner', 'admin']
-
 function roleLevel(role: string): number {
   const levels: Record<string, number> = {
     viewer: 1,

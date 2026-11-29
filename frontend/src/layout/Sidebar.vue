@@ -542,4 +542,22 @@ html.dark .nav::-webkit-scrollbar-thumb:hover {
   background: var(--color-neutral-alpha-24);
 }
 
+/* ── 移动端：侧边栏改为抽屉，避免占住主内容宽度 ── */
+@media (max-width: 767px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--z-fixed, 1000);
+    width: var(--width-sidebar) !important;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: var(--shadow-sidebar);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+}
+
 </style>

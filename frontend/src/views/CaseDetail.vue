@@ -672,7 +672,7 @@ async function onRun() {
     if (res.data?.response_status === 0 && res.data?.error) {
       msgError($t('caseDetail.connectionFailed'))
     }
-  } catch (e: unknown) {
+  } catch {
     lastResult.value = {
       response_status: 500,
       response_body: JSON.stringify({ error: $t('caseDetail.requestFailed') }),
@@ -790,7 +790,7 @@ function openAddToSceneDialog() {
 
 let sceneSearchTimer: ReturnType<typeof setTimeout> | null = null
 
-async function loadSceneList(keyword?: string) {
+function loadSceneList(keyword?: string) {
   if (sceneSearchTimer) {
     clearTimeout(sceneSearchTimer)
   }

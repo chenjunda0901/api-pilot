@@ -257,12 +257,6 @@ function addVariable() {
   variables.value.push({ key: '', value: '', description: '', enabled: true, _editing: true, _secret: false })
 }
 
-function cleanVariables() {
-  return variables.value.map(({ key, value, description, enabled, _secret }) => ({
-    key, value, description: description ?? '', enabled: enabled ?? true, _secret: _secret ?? false,
-  }))
-}
-
 async function persistVariables() {
   if (!activeEnv.value) return
   try {

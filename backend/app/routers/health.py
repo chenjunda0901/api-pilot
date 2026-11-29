@@ -3,11 +3,12 @@
 import logging
 
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.config import settings
 from app.database import engine
-from app.services.health import HealthChecker
+from app.services.health import ComponentStatus, HealthChecker
 from app.utils.response import success
 from app.utils.scheduler import scheduler as ap_scheduler
 
@@ -22,14 +23,47 @@ async def ping():
     return ""
 
 
+async def _check_db() -> ComponentStatus:
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+        return ComponentStatus(name="db", status="ok")
+    except Exception as exc:  # pragma: no cover - 仅在数据库不可用时触发
+        return ComponentStatus(name="db", status="down", detail=str(exc))
+
+
+async def _collect() -> tuple[dict, bool]:
+    """汇总依赖状态，返回 (body, healthy)。"""
+    checker = HealthChecker(scheduler=ap_scheduler)
+    db_status = await _check_db()
+    scheduler_status = await checker.check_scheduler()
+    # DB 是关键依赖：不可用则整体 down（503）；调度器只影响定时任务，降级但仍可服务
+    if db_status.status == "down":
+        overall = "down"
+    elif scheduler_status.status == "down":
+        overall = "degraded"
+    else:
+        overall = "ok"
+    body = {
+        "status": overall,
+        "components": {
+            "db": db_status.to_dict(),
+            "scheduler": scheduler_status.to_dict(),
+        },
+    }
+    return body, overall != "down"
+
+
+@router.get("/api/health", summary="Docker 健康检查别名", include_in_schema=False)
 @router.get("/health", summary="综合健康检查")
 async def health():
-    """返回服务整体健康状态（含各依赖）。"""
-    checker = HealthChecker(scheduler=ap_scheduler)
-    body = await checker.readiness()
+    """返回服务整体健康状态（含各依赖）。依赖不健康时返回 503，便于编排器摘流量。"""
+    body, healthy = await _collect()
     body["version"] = "1.0.0"
     body["environment"] = settings.ENVIRONMENT
-    return success(body)
+    resp = success(body)
+    resp.status_code = 200 if healthy else 503
+    return resp
 
 
 @router.get("/health/live", summary="Liveness 探针")
@@ -40,25 +74,6 @@ async def health_live():
 
 @router.get("/health/ready", summary="Readiness 探针（含依赖）")
 async def health_ready():
-    """Readiness：检查 DB / scheduler 等依赖是否就绪。"""
-    checker = HealthChecker(scheduler=ap_scheduler)
-    # DB 检查：临时从 engine 取连接
-    try:
-        async with engine.connect() as conn:
-            await conn.execute(text("SELECT 1"))
-        from app.services.health import ComponentStatus
-        db_status = ComponentStatus(name="db", status="ok")
-    except Exception as exc:
-        from app.services.health import ComponentStatus
-        db_status = ComponentStatus(name="db", status="down", detail=str(exc))
-    scheduler_status = await checker.check_scheduler()
-    overall = "ok"
-    if db_status.status == "down" or scheduler_status.status == "down":
-        overall = "down"
-    return {
-        "status": overall,
-        "components": {
-            "db": db_status.to_dict(),
-            "scheduler": scheduler_status.to_dict(),
-        },
-    }
+    """Readiness：检查 DB / scheduler 等依赖是否就绪。依赖不健康时返回 503。"""
+    body, healthy = await _collect()
+    return JSONResponse(status_code=200 if healthy else 503, content=body)

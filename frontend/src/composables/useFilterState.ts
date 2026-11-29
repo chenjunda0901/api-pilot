@@ -44,7 +44,14 @@ export function useFilterState<T extends Record<string, unknown>>(defaults: T): 
       for (const key of Object.keys(val)) {
         const v = val[key]
         if (v !== defaults[key] && v !== '' && v !== null && v !== undefined) {
-          query[key] = String(v)
+          const text = v === null
+            ? ''
+            : typeof v === 'string'
+              ? v
+              : typeof v === 'number' || typeof v === 'boolean'
+                ? String(v)
+                : JSON.stringify(v)
+          query[key] = text
         }
       }
       const merged = { ...route.query, ...query }

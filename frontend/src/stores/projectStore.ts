@@ -2,7 +2,7 @@ import { defineStore } from "pinia"
 import { ref, computed } from "vue"
 import { listProjects, createProject as createProjectApi, getProject, forkSeedProject } from "@/api/projects"
 import { logger } from "@/utils/logger"
-import { msgError, msgInfo, msgSuccess } from "@/utils/message"
+import { msgError, msgSuccess } from "@/utils/message"
 import type { Project, ApiResponse } from "@/types"
 import { STORAGE_KEYS } from "@/constants/events"
 import { useApiStore } from "./apiStore"
@@ -76,12 +76,12 @@ export const useProjectStore = defineStore("project", () => {
       const lastId = localStorage.getItem(STORAGE_KEYS.LAST_PROJECT_ID)
       if (lastId && projects.value.some((p) => p.id === Number(lastId))) {
         currentProjectId.value = Number(lastId)
-        try { localStorage.setItem(STORAGE_KEYS.LAST_PROJECT_ID, String(currentProjectId.value)) } catch {}
+        try { localStorage.setItem(STORAGE_KEYS.LAST_PROJECT_ID, String(currentProjectId.value)) } catch { /* 忽略存储异常 */ }
       } else {
         const privateProjects = projects.value.filter((p: Project) => p.global_demo !== 1)
         const withScenes = privateProjects.find((p: Project) => (p.scene_count ?? 0) > 0)
         currentProjectId.value = withScenes?.id ?? privateProjects[0]?.id ?? projects.value[0]?.id ?? null
-        try { localStorage.setItem(STORAGE_KEYS.LAST_PROJECT_ID, String(currentProjectId.value)) } catch {}
+        try { localStorage.setItem(STORAGE_KEYS.LAST_PROJECT_ID, String(currentProjectId.value)) } catch { /* 忽略存储异常 */ }
       }
     }
   }

@@ -94,7 +94,7 @@ export function createNetworkDetector(options: NetworkDetectorOptions = {}) {
     isOnline.value = true
     onlineCallbacks.forEach(cb => cb())
     // 恢复后立即 ping 一次验证
-    performPing()
+    void performPing()
   }
 
   function handleOffline() {

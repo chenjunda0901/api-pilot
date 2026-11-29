@@ -9,7 +9,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from sqlalchemy import text
 
 from app.config import settings
 from app.core.exceptions import BizError
@@ -287,123 +286,9 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     )
 
 
-from app.routers import (
-    apis,
-    auth,
-    cases,
-    categories,
-    data_schemas,
-    debug_history,
-    docs,
-    environments,
-    import_export,
-    members,
-    mock,
-    projects,
-    reports,
-    run,
-    scene_categories,
-    scenes,
-    search,
-    system,
-)
+from app.routers import register_routers
 
-
-# ── 健康检查端点（负载均衡器 / K8s 探针 / 监控系统）────
-@app.get("/health", tags=["system"], summary="服务健康检查")
-async def health_check():
-    """返回服务状态、版本号、运行时间和数据库连通性。用于部署探活。"""
-    db_status = "unknown"
-    try:
-        async with async_session_factory() as session:
-            await session.execute(text("SELECT 1"))
-        db_status = "ok"
-    except Exception:
-        db_status = "error"
-
-    return {
-        "status": "ok",
-        "version": "1.0.0",
-        "environment": settings.ENVIRONMENT,
-        "database": db_status,
-        "uptime_seconds": round(time.time() - _app_start_time, 1),
-    }
-
-
-@app.get("/health/ready", tags=["system"], summary="就绪检查（含DB）")
-async def readiness_check():
-    """检查服务是否就绪（含数据库连通性和连接池状态）。"""
-    try:
-        async with engine.connect() as conn:
-            await conn.execute(text("SELECT 1"))
-        pool_status = {
-            "size": engine.pool.size() if hasattr(engine.pool, "size") else None,
-            "checked_in": engine.pool.checkedin()
-            if hasattr(engine.pool, "checkedin")
-            else None,
-            "checked_out": engine.pool.checkedout()
-            if hasattr(engine.pool, "checkedout")
-            else None,
-        }
-        return {"status": "ready", "database": "ok", "pool": pool_status}
-    except Exception as exc:
-        logger.error("Readiness check failed: %s", exc)
-        raise HTTPException(
-            status_code=503, detail={"status": "not_ready", "reason": str(exc)}
-        )
-
-
-app.include_router(auth.router, prefix="/api/v1")
-app.include_router(projects.router, prefix="/api/v1")
-app.include_router(categories.router, prefix="/api/v1")
-app.include_router(apis.router, prefix="/api/v1")
-app.include_router(environments.router, prefix="/api/v1")
-app.include_router(system.router, prefix="/api/v1")
-app.include_router(cases.router, prefix="/api/v1")
-app.include_router(scenes.router, prefix="/api/v1")
-app.include_router(scene_categories.router, prefix="/api/v1")
-app.include_router(reports.router, prefix="/api/v1")
-app.include_router(reports.public_router, prefix="/api/v1")
-app.include_router(run.router, prefix="/api/v1")
-app.include_router(mock.router, prefix="/api/v1")
-app.include_router(mock.mock_request_router, prefix="/api/v1")
-app.include_router(mock.mock_test_router, prefix="/api/v1")
-app.include_router(import_export.router, prefix="/api/v1")
-app.include_router(search.router, prefix="/api/v1")
-app.include_router(debug_history.router, prefix="/api/v1")
-app.include_router(members.router, prefix="/api/v1")
-app.include_router(docs.router, prefix="/api/v1")
-app.include_router(docs.shared_router, prefix="/api/v1")
-app.include_router(data_schemas.router, prefix="/api/v1")
-
-# ── 阶段 3 新增路由 ──────────────────────────────────────────────────
-from app.routers import (
-    assertions,  # 断言库
-    variables,  # 5 层变量
-)
-
-app.include_router(assertions.router, prefix="/api/v1")
-app.include_router(variables.router, prefix="/api/v1")
-from app.routers import tags
-
-app.include_router(tags.router, prefix="/api/v1")
-# 健康检查（无 v1 前缀）
-from app.routers import health
-
-app.include_router(health.router)
-# 电商 Mock 路由（模拟外部 API）：默认开启，测试环境直接可用
-if settings.MOCK_ECOMMERCE_ENABLED:
-    from app.routers.mock_ecommerce import router as mock_ecommerce_router
-
-    app.include_router(mock_ecommerce_router)
-    logger.info("电商 Mock 路由已注册（MOCK_ECOMMERCE_ENABLED=true）")
-
-
-# 调试路由（仅开发/测试环境，生产环境不注册）
-if not settings.is_production:
-    from app.routers.debug import router as debug_router
-
-    app.include_router(debug_router, prefix="/api/v1")
+register_routers(app)
 
 if __name__ == "__main__":
     import uvicorn

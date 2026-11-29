@@ -762,7 +762,12 @@ class SmartMockEngine:
         if "." not in path:
             return None
         source, rest = path.split(".", 1)
-        root = request.get(source, {}) or {}
+        # 兼容单复数两种写法：header/headers、query/queryParams
+        aliases = {"header": "headers", "headers": "header", "query": "query_params", "query_params": "query"}
+        root = request.get(source)
+        if root is None:
+            root = request.get(aliases.get(source, source), {})
+        root = root or {}
         cur: Any = root
         for p in rest.split("."):
             if isinstance(cur, dict):

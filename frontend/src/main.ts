@@ -66,9 +66,6 @@ const EP_INTERNAL_WARN_PATTERNS = [
   'Expected one of ["dialog", "grid", "group", "listbox", "menu", "navigation", "tooltip", "tree"], got value "button"',
   'Runtime directive used on component with non-element root node',
   'The directives will not function as intended',
-  'Failed to resolve component: BodyEditor',
-  'Failed to resolve component: ResponsePanel',
-  'Invalid prop: type check failed for prop "apiId"',
   // Vue 组件无法继承 attrs 的无害警告（fragment 组件接收 class 等属性）
   'Extraneous non-props attributes',
 ]

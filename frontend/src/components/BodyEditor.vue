@@ -157,20 +157,16 @@ const graphqlVariables = ref('')
 
 watch(bodyType, (type) => {
   // 根据类型获取对应的已存储内容，避免切换类型时内容丢失
-  let content: string | Record<string, unknown>[] = ''
-  if (type === 'json') {
-    content = jsonContent.value
-  } else if (type === 'xml') {
-    content = xmlContent.value
-  } else if (type === 'text') {
-    content = textContent.value
-  } else if (type === 'form-data' || type === 'x-www-form-urlencoded') {
-    content = formContent.value
-  } else if (type === 'graphql') {
-    content = ''
-  } else {
-    content = ''
-  }
+  const content: string | Record<string, unknown>[] =
+    type === 'json'
+      ? jsonContent.value
+      : type === 'xml'
+        ? xmlContent.value
+        : type === 'text'
+          ? textContent.value
+          : type === 'form-data' || type === 'x-www-form-urlencoded'
+            ? formContent.value
+            : ''
   emit('update:modelValue', { ...props.modelValue, type, content })
 })
 

@@ -367,11 +367,11 @@ async function fetchEnvs() {
     const targetId = props.currentEnvId || envId.value
     if (targetId) {
       const env = environments.value.find((e) => e.id === targetId)
-      if (env) selectEnv(env)
-      else if (environments.value.length > 0) selectEnv(environments.value[0] as EnvItem)
+      if (env) void selectEnv(env)
+      else if (environments.value.length > 0) void selectEnv(environments.value[0])
       else envId.value = null
     } else if (environments.value.length > 0) {
-      selectEnv(environments.value[0] as EnvItem)
+      void selectEnv(environments.value[0])
     }
   } catch {
     msgError("加载环境列表失败")
@@ -536,7 +536,7 @@ async function createEnv() {
     await fetchEnvs()
     if ((res as { data?: { id: number } }).data?.id) {
       const newEnv = environments.value.find((e) => e.id === (res as { data?: { id: number } }).data!.id)
-      if (newEnv) selectEnv(newEnv)
+      if (newEnv) void selectEnv(newEnv)
     }
   } catch {
     msgError("创建失败")

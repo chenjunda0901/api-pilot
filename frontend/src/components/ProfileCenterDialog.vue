@@ -222,7 +222,7 @@ async function changePassword() {
     pwdForm.oldPassword = ''
     pwdForm.newPassword = ''
     pwdForm.confirmPassword = ''
-  } catch (err) {
+  } catch {
     // handled by interceptor
   } finally {
     changingPwd.value = false

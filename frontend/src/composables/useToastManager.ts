@@ -104,7 +104,7 @@ export function useToastManager() {
     if (toast.action) {
       // 用 MutationObserver 检测 toast 元素挂载后绑定事件
       const checkInterval = setInterval(() => {
-        const toastEl = document.querySelector('.el-message .toast-action') as HTMLElement | null
+        const toastEl = document.querySelector('.el-message .toast-action')
         if (toastEl) {
           clearInterval(checkInterval)
           toastEl.addEventListener('click', () => {

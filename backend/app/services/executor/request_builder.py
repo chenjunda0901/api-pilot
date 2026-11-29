@@ -30,10 +30,9 @@ def build_url(
     # 再渲染单花括号格式 {variable}（RESTful 路径参数）
     rendered_path = _render_path_params(rendered_path, variables)
 
-    # URL 路径安全引用：对 base_url 和 rendered_path 分别进行 path 级 quote，
-    # 防止通过变量注入 ?、#、@、: 等 URL 结构破坏字符（SSRF 防护）。
-    # 移除 @ 防止 credential 注入，移除 : 防止 port/scheme 注入。
-    safe_base = urllib.parse.quote(base_url, safe="/!")
+    # URL 路径安全引用：base_url 保留 scheme://host:port 中的 ':'，
+    # rendered_path 严格做 path 级 quote，防止通过变量注入 ?、#、@、: 等 URL 结构破坏字符（SSRF 防护）。
+    safe_base = urllib.parse.quote(base_url, safe=":/!")
     safe_rendered_path = urllib.parse.quote(rendered_path, safe="/!")
     url = f"{safe_base}{safe_rendered_path}"
 

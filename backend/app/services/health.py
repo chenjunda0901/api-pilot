@@ -129,7 +129,8 @@ class HealthChecker:
             return ComponentStatus(
                 name="scheduler", status="disabled", detail="scheduler not registered"
             )
-        running = bool(getattr(self.scheduler, "is_running", False))
+        # APScheduler 3.x 用 running 属性，部分实现用 is_running，两者都兼容
+        running = bool(getattr(self.scheduler, "running", getattr(self.scheduler, "is_running", False)))
         return ComponentStatus(
             name="scheduler",
             status="ok" if running else "down",

@@ -53,4 +53,4 @@ def validate_password_strength(password: str) -> bool:
         return False
     if not re.search(r"[a-z]", password):
         return False
-    return re.search(r"\d", password)
+    return bool(re.search(r"\d", password))

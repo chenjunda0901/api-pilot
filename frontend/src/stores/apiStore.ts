@@ -9,7 +9,6 @@ import { globalSWRCache } from "@/composables/useSWR"
 
 export type { CategoryNode } from "@/types/api"
 
-const CACHE_TTL = 30_000 // 缓存有效期 30 秒
 const EXPANDED_STORAGE_KEY = "api_pilot_expanded_categories"
 
 function loadExpandedCategories(projectId: number | null): number[] {
@@ -81,10 +80,6 @@ export const useApiStore = defineStore("api", () => {
   const categoriesCachedAt = ref<Record<number, number>>({})
   const apisCachedAt = ref<Record<string, number>>({})
   const casesCachedAt = ref<Record<string, number>>({})
-
-  function isCacheFresh(timestamp: number): boolean {
-    return timestamp > 0 && Date.now() - timestamp < CACHE_TTL
-  }
 
   /** 切换项目时强制清空缓存，避免项目间数据泄漏 */
   function ensureProject(projectId: number) {
@@ -228,7 +223,6 @@ export const useApiStore = defineStore("api", () => {
       delete apisByCategory.value[categoryId]
       if (currentProjectId.value !== null) {
         apisCachedAt.value[`${currentProjectId.value}_${categoryId}`] = 0
-        const swrKey = `apis:${currentProjectId.value}_${categoryId}`
         // SWR 会在下次请求时自动刷新
       }
     } else {
@@ -249,7 +243,6 @@ export const useApiStore = defineStore("api", () => {
 
   function invalidateApiCache(apiId: number) {
     if (currentProjectId.value !== null) {
-      const swrKey = `cases:${currentProjectId.value}_${apiId}`
       casesCachedAt.value[`${currentProjectId.value}_${apiId}`] = 0
     }
   }

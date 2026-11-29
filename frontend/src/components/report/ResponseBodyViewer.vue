@@ -114,7 +114,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import JsonTreeView from '@/components/JsonTreeView.vue'
 import JsonEditor from '@/components/JsonEditor.vue'
 
@@ -130,7 +130,7 @@ export interface ResponseCookie {
   path?: string
 }
 
-const props = defineProps<{
+defineProps<{
   mode: 'pretty' | 'raw' | 'headers' | 'cookies' | 'schema' | 'assertions'
   bodyText: string
   contentType?: string
@@ -145,7 +145,7 @@ const props = defineProps<{
   contentTypeLabel: string
   headers: ResponseHeader[]
   cookies: ResponseCookie[]
-  inferredSchema: unknown | null
+  inferredSchema: unknown
   expandAll: boolean
   projectId: number
 }>()

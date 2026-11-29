@@ -1014,3 +1014,51 @@
 @media (max-width: 767px) {
   .data-table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
+
+/* ============================================================
+   十一、工作台详情页 / 报告页小屏补丁
+   - ApiDetail 上下分栏在小屏固定高度会挤压编辑区 → 改为自适应
+   - 报告页统计块由横排改为换行网格
+   ============================================================ */
+@media (max-width: 991px) {
+  .api-detail .api-hero { padding: 10px 14px; }
+  .api-detail .detail-body { overflow-y: auto; }
+  .api-detail .request-panel,
+  .api-detail .response-panel { flex: none !important; height: auto !important; }
+  .api-detail .request-panel { max-height: 55vh; }
+  .api-detail .response-panel { min-height: 280px; }
+  .api-detail .request-line-row { flex-wrap: wrap; row-gap: 6px; }
+  .api-detail .resize-handle { display: none !important; }
+  .api-detail .env-quick-switch { max-width: 100%; }
+}
+
+@media (max-width: 767px) {
+  .api-detail .api-hero-tags { display: none; }
+  .api-detail .api-hero-summary-row { flex-wrap: wrap; gap: 4px; }
+  .api-detail .panel-body { min-height: 200px; }
+  .api-detail .request-line-row .request-line { flex: 1 1 100%; }
+
+  .reports-hero-summary { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  .report-summary,
+  .summary-stats { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .report-summary > *,
+  .summary-stats > * { flex: 1 1 40%; min-width: 0; }
+  .summary-layout { flex-direction: column; align-items: stretch; }
+  .summary-ring { margin: 0 auto; }
+  .report-hero-meta { flex-wrap: wrap; gap: 6px; }
+}
+
+@media (max-width: 767px) {
+  /* PageLayout 头部：小屏纵向排，避免右侧按钮被裁掉 */
+  .page-head { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  .page-head-left,
+  .page-head-actions,
+  .page-head-right { width: 100%; min-width: 0; flex-wrap: wrap; }
+}
+
+@media (max-width: 480px) {
+  .api-detail .api-hero { padding: 8px 10px; }
+  .api-detail .page-title { font-size: var(--font-size-lg2); }
+  .report-summary > *,
+  .summary-stats > * { flex: 1 1 42%; }
+}

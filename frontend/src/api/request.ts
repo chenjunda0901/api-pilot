@@ -313,15 +313,14 @@ request.interceptors.response.use(
     // 非 2xx：构造 fake AxiosError，交给下面的错误拦截器统一处理
     // ★ 必须保留原始 config 引用（而非新建精简对象），否则 _retryCount 等自定义字段会丢失，
     //   导致 validateStatus: () => true 模式下重试计数失效、无限刷新循环
-    const fakeAxiosError = {
-      response: {
-        status: response.status,
-        data: response.data,
-      },
-      config: response.config,
-      message: `Request failed with status ${response.status}`,
-      isAxiosError: true,
-    }
+    const fakeAxiosError = Object.assign(
+      new Error(`Request failed with status ${response.status}`),
+      {
+        response: { status: response.status, data: response.data },
+        config: response.config,
+        isAxiosError: true as const,
+      }
+    )
     throw fakeAxiosError
   },
 	  async (error: unknown) => {

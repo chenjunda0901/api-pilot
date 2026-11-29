@@ -282,7 +282,7 @@ watch(query, (q) => {
   searchTimer = setTimeout(async () => {
     try {
       const res = await globalSearch(pid, keyword)
-      searchResults.value = res.data ?? res as unknown as SearchResponse
+      searchResults.value = res.data ?? (res as SearchResponse)
     } catch {
       searchResults.value = null
     } finally {

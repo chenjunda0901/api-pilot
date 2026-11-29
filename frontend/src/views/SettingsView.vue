@@ -462,7 +462,7 @@ const revealTimers = ref<Record<number, ReturnType<typeof setInterval>>>({})
 
 const varLock = useSubmitLock()
 
-const newVar = reactive({ key: '', value: '', scope: 'project' as VariableScope, encrypted: false })
+const newVar = reactive({ key: '', value: '', scope: 'project', encrypted: false })
 
 async function handleRevealVar(v: Variable) {
   try {

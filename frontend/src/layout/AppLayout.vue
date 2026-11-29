@@ -121,15 +121,9 @@ const transitionName = computed(() => {
   return "fade"
 })
 
-// 响应式：小屏自动折叠 Sidebar
-function toggleSidebar() {
-  sidebarCollapsed.value = !sidebarCollapsed.value
-  try { localStorage.setItem(SIDEBAR_STORAGE_KEY, String(sidebarCollapsed.value)) } catch { /* localStorage 不可用 */ }
-}
-
 function onSidebarCollapsed(val: boolean) {
   sidebarCollapsed.value = val
-  try { localStorage.setItem(SIDEBAR_STORAGE_KEY, String(val)) } catch {}
+  try { localStorage.setItem(SIDEBAR_STORAGE_KEY, String(val)) } catch { /* 忽略存储异常 */ }
 }
 
 let autoCollapsed = false

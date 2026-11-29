@@ -58,7 +58,7 @@ export class WorkerPool {
       worker.onerror = (e) => {
         this.busy.delete(workerId)
         this.idle.push(workerId)
-        item.reject(new Error(String(e)))
+        item.reject(new Error(e.message || 'Worker 执行失败'))
         this.processQueue()
       }
       worker.postMessage(item.task)

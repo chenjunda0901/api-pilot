@@ -51,7 +51,7 @@ jobs:
 
       - name: 运行测试（含覆盖率）
         run: |
-          pytest tests/ -v --cov=app --cov-report=term --cov-report=xml --timeout=30 -q
+          pytest tests/ -v --cov=app --cov-report=term --cov-report=xml --cov-fail-under=30 --timeout=30 -q
         env:
           API_PILOT_SECRET_KEY: ci-test-secret-key
           DATABASE_URL: sqlite+aiosqlite:///./data/api_pilot_test.db

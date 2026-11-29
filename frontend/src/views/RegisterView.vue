@@ -20,6 +20,7 @@
         <div class="form-head">
           <span class="form-head-title" id="register-title">{{ $t('auth.createAccount') }}</span>
         </div>
+        <el-form
           :model="form"
           :rules="rules"
           ref="formRef"

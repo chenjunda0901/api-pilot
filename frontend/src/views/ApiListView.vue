@@ -12,7 +12,11 @@
   >
     <!-- hero-extra: 新建按钮 + 统计信息 -->
     <template #hero-extra>
-      <el-button type="primary" size="small" @click="goToNewApi" aria-label="新建接口"><Plus :size="14" /> {{ $t('apis.newApi') }}</el-button>      <span class="hero-stat">{{ $t('apis.totalCount', { count: total }) }}</span>
+      <el-button type="primary" size="small" @click="goToNewApi" aria-label="新建接口"><Plus :size="14" /> {{ $t('apis.newApi') }}</el-button>
+      <el-button size="small" class="quick-try-btn" @click="goToQuickTry" title="不建接口、不建用例，直接发一个请求">
+        <Zap :size="14" /> 快速调试
+      </el-button>
+      <span class="hero-stat">{{ $t('apis.totalCount', { count: total }) }}</span>
     </template>
 
     <!-- filter: 搜索框 + 分类 + 方法筛选 + 状态筛选 + 标签筛选 -->
@@ -155,7 +159,7 @@
                 </button>
               </td>
               <td class="col-method">
-                <span class="method-badge" :class="api.method.toLowerCase()">{{ api.method }}</span>
+                <HttpMethodBadge :method="api.method" size="sm" />
               </td>
               <td class="col-name">
                 <span class="api-name">{{ api.name }}</span>
@@ -204,19 +208,18 @@ import { useDebounce } from '@/composables/useDebounce'
 import { useFilterState } from '@/composables/useFilterState'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, Search, Star } from 'lucide-vue-next'
+import { Plus, Search, Star, Zap } from 'lucide-vue-next'
 import { listApis, starApi, unstarApi, batchDeleteApis, batchMoveApis } from '@/api/apis'
 import { getCategoryTree } from '@/api/categories'
 import { listTags, type TagItem } from '@/api/tags'
 import { useProjectStore } from '@/stores/projectStore'
-import { useUserStore } from '@/stores/userStore'
 import { useProjectPermission } from '@/composables/useProjectPermission'
 import { useRequireLogin } from '@/composables/useRequireLogin'
 import { msgError, msgSuccess } from '@/utils/message'
 import type { ApiError } from '@/types/common'
 import { ElMessageBox } from 'element-plus'
-import EmptyState from '@/components/EmptyState.vue'
 import SkeletonTable from '@/components/SkeletonTable.vue'
+import HttpMethodBadge from '@/components/common/HttpMethodBadge.vue'
 import PageLayout from '@/components/common/PageLayout.vue'
 
 
@@ -224,7 +227,6 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const projectStore = useProjectStore()
-const userStore = useUserStore()
 const { canEdit, isLoggedIn, requireWrite } = useProjectPermission()
 const { requireLogin } = useRequireLogin()
 
@@ -294,9 +296,9 @@ const statuses = computed(() => [
   { value: 'deprecated', label: t('apis.deprecated') },
 ])
 const filterState = useFilterState({
-  method: '' as string,
-  status: '' as string,
-  search: '' as string,
+  method: '',
+  status: '',
+  search: '',
 })
 const selectedMethod = computed({
   get: () => filterState.value.method || null,
@@ -487,7 +489,7 @@ async function batchDelete() {
 async function batchMoveCategory() {
   if (!projectId.value || selectedIds.value.size === 0) return
   if (!(await requireLogin(t('apis.batchMoveCategory')))) return
-  let categoryId: string | number | null = null
+  let categoryId: string | number | null
   try {
     const result = await ElMessageBox.prompt(
       t('apis.selectTargetCategory'),
@@ -529,6 +531,10 @@ async function toggleStar(api: ApiRow) {
     api.is_starred = oldStarred  // rollback
     msgError(t('apis.operationFailed'))
   }
+}
+
+function goToQuickTry() {
+  void router.push(`/projects/${projectId.value}/apis/test-tool`)
 }
 
 async function goToNewApi() {

@@ -38,6 +38,24 @@
       </div>
     </div>
 
+    <!-- ===== 失败诊断 ===== -->
+    <div v-if="diagnosis && !loading" class="resp-diagnosis" :class="'diag-' + diagnosis.kind" role="alert">
+      <div class="diag-head">
+        <span class="diag-badge">{{ diagnosis.title }}</span>
+        <button v-if="curlCommand" class="diag-curl" @click="copyCurl">
+          {{ curlCopied ? '已复制 cURL' : '复制 cURL' }}
+        </button>
+      </div>
+      <p class="diag-msg">{{ diagnosis.message }}</p>
+      <p class="diag-hint">{{ diagnosis.hint }}</p>
+      <ul v-if="diagnosis.failures && diagnosis.failures.length" class="diag-fails">
+        <li v-for="(f, i) in diagnosis.failures" :key="i">
+          <code>{{ f.type }}{{ f.operator ? ' ' + f.operator : '' }}</code>
+          <span>期望 {{ formatDiagValue(f.expected) }} · 实际 {{ formatDiagValue(f.actual) }}</span>
+        </li>
+      </ul>
+    </div>
+
     <!-- ===== 空状态 / 加载 / 错误 ===== -->
     <div class="resp-body" v-if="!currentResponse && !loading">
       <div class="response-empty" role="status" aria-label="等待响应">
@@ -64,7 +82,7 @@
       </div>
     </div>
 
-    <div class="resp-body" v-if="currentResponse && currentResponse.response_status === 0 && currentResponse.error">
+    <div class="resp-body" v-if="currentResponse && currentResponse.response_status === 0 && currentResponse.error && !diagnosis">
       <div class="resp-error">
         <div class="resp-error-icon">!</div>
         <div class="resp-error-title">请求失败</div>
@@ -92,6 +110,10 @@
         <button class="resp-tool-btn" :class="{ 'copy-success': schemaCopied }" @click="copyJsonSchema" :title="schemaCopied ? '已复制' : '生成 JSON Schema'">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
           {{ schemaCopied ? '已复制' : 'Schema' }}
+        </button>
+        <button v-if="curlCommand" class="resp-tool-btn" :class="{ 'copy-success': curlCopied }" @click="copyCurl" :title="curlCopied ? '已复制' : '复制为 cURL（含实际渲染的 URL/头/体）'">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          {{ curlCopied ? '已复制' : 'cURL' }}
         </button>
         <button class="resp-tool-btn" @click="downloadResponse" title="下载响应">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -157,6 +179,10 @@ interface AssertionResult {
 }
 
 interface ResponseData {
+  request_url?: string
+  request_method?: string
+  request_headers?: Record<string, string> | Array<{ key: string; value: string }>
+  request_body?: string
   response_status: number
   response_body?: string | Record<string, unknown> | null
   response_headers?: Record<string, string> | Array<{ key: string; value: string }>
@@ -191,6 +217,10 @@ interface HistoryEntry {
   status: number
   body: unknown
   time: number
+  request_url?: string
+  request_method?: string
+  request_headers?: Record<string, string> | Array<{ key: string; value: string }>
+  request_body?: string
   headers?: Record<string, string> | Array<{ key: string; value: string }>
   assertions?: AssertionResult[]
   assertion_results?: AssertionResult[]
@@ -204,6 +234,10 @@ const currentResponse = computed(() => {
     const entry = responseHistory.value[currentHistoryIndex.value]
     return {
       ...entry,
+      request_url: entry.request_url,
+      request_method: entry.request_method,
+      request_headers: entry.request_headers,
+      request_body: entry.request_body,
       response_status: entry.status,
       response_body: entry.body,
       response_headers: entry.headers,
@@ -223,6 +257,10 @@ watch(() => props.response, (newResp) => {
     status: newResp.response_status || 0,
     body: newResp.response_body,
     time: newResp.duration || newResp.duration_ms || 0,
+    request_url: newResp.request_url,
+    request_method: newResp.request_method,
+    request_headers: newResp.request_headers,
+    request_body: newResp.request_body,
     headers: newResp.response_headers,
     assertions: newResp.assertions,
     assertion_results: newResp.assertion_results,
@@ -266,6 +304,99 @@ async function onExtractVariable(payload: { name: string; value: string; path: s
     }
   }
 }
+
+// ── 一键复制 cURL（使用实际渲染后的 URL/头/体）──
+const curlCopied = ref(false)
+let curlCopiedTimer: ReturnType<typeof setTimeout> | null = null
+
+function shellQuote(value: string): string {
+  return "'" + value.split("'").join("'\\''") + "'"
+}
+
+const curlCommand = computed(() => {
+  const r = currentResponse.value
+  if (!r || !r.request_url) return ''
+  const method = (r.request_method || 'GET').toUpperCase()
+  const lines = [`curl -X ${method} ${shellQuote(r.request_url)}`]
+  const rawHeaders = r.request_headers || {}
+  const pairs: Array<[string, string]> = Array.isArray(rawHeaders)
+    ? rawHeaders.map((h) => [h.key, h.value])
+    : Object.entries(rawHeaders)
+  for (const [k, v] of pairs) {
+    if (!k || k.toLowerCase() === 'content-length') continue
+    lines.push(`  -H ${shellQuote(`${k}: ${v}`)}`)
+  }
+  if (r.request_body) lines.push(`  --data-raw ${shellQuote(r.request_body)}`)
+  return lines.join(' \\\n')
+})
+
+async function copyCurl() {
+  if (!curlCommand.value) return
+  try {
+    await navigator.clipboard.writeText(curlCommand.value)
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = curlCommand.value
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta)
+  }
+  curlCopied.value = true
+  if (curlCopiedTimer) clearTimeout(curlCopiedTimer)
+  curlCopiedTimer = setTimeout(() => { curlCopied.value = false }, 2000)
+}
+
+// ── 失败归因诊断 ──
+interface Diagnosis {
+  kind: 'timeout' | 'blocked' | 'network' | 'variable' | 'assertion' | 'server' | 'client'
+  title: string
+  message: string
+  hint: string
+  failures?: AssertionResult[]
+}
+
+function formatDiagValue(value: unknown): string {
+  if (value === null || value === undefined) return '（空）'
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value)
+  return JSON.stringify(value)
+}
+
+const diagnosis = computed<Diagnosis | null>(() => {
+  const r = currentResponse.value
+  if (!r) return null
+  const error = (r.error || '').trim()
+  const lower = error.toLowerCase()
+  const status = r.response_status || 0
+  if (error) {
+    if (lower.includes('timeout') || lower.includes('timed out')) {
+      return { kind: 'timeout', title: '请求超时', message: error, hint: '确认目标服务可达，或在请求头加 X-Request-Timeout 提高超时上限后再试。' }
+    }
+    if (lower.includes('ssrf') || lower.includes('not allowed') || lower.includes('blocked') || lower.includes('禁止')) {
+      return { kind: 'blocked', title: '目标地址被安全策略拦截', message: error, hint: '检查 URL 是否指向本机/内网地址；生产环境需先在 ALLOWED_API_HOSTS 白名单放行。' }
+    }
+    if (lower.includes('getaddrinfo') || lower.includes('name or service not known') || lower.includes('dns')) {
+      return { kind: 'network', title: '域名解析失败', message: error, hint: '检查域名拼写、DNS 与网络连通性，或改用可直接访问的地址。' }
+    }
+    if (lower.includes('connect') || lower.includes('connection')) {
+      return { kind: 'network', title: '连接失败', message: error, hint: '目标服务可能未启动、端口不通或被防火墙拦截；先确认服务健康。' }
+    }
+    if (lower.includes('variable') || lower.includes('undefined') || lower.includes('{{')) {
+      return { kind: 'variable', title: '变量渲染失败', message: error, hint: '有变量未定义或为空；点右上角「变量」检查当前环境是否补齐。' }
+    }
+    return { kind: 'network', title: '请求发送失败', message: error, hint: '依次排查请求 URL、端口、代理与目标服务状态。' }
+  }
+  const results = r.assertion_results || r.assertions || []
+  const failures = results.filter((a) => a.passed === false)
+  if (status >= 500) {
+    return { kind: 'server', title: '服务端错误', message: `目标服务返回 HTTP ${status}`, hint: '说明请求已到达对方，问题在服务端；带 cURL 去日志里复现更快。', failures }
+  }
+  if (status >= 400) {
+    return { kind: 'client', title: '请求被拒绝', message: `目标服务返回 HTTP ${status}`, hint: '检查鉴权信息、请求参数与路径是否正确；复制 cURL 可在终端复现。', failures }
+  }
+  if (failures.length > 0) {
+    return { kind: 'assertion', title: `断言未通过（${failures.length}/${results.length}）`, message: failures[0].message || '响应内容与期望不符', hint: '核对期望值与实际返回；若业务变更是预期的，更新断言即可。', failures }
+  }
+  return null
+})
 
 // ── 计算响应大小 ──
 const formattedSize = computed(() => {
@@ -401,15 +532,6 @@ const assertionResults = computed<AssertionResult[]>(() => {
 
 const assertionCount = computed(() => assertionResults.value.length)
 // assertion sub-computed removed (unused — kept assertionCount and assertionResults)
-
-const assertionTypeLabel: Record<string, string> = {
-  status: '状态码',
-  jsonpath: 'JSONPath',
-  regex: '正则匹配',
-  header: '响应头',
-  response_time: '响应时间',
-  body_contains: '包含内容',
-}
 
 // ── Cookies 解析 ──
 interface CookieInfo {
@@ -1257,5 +1379,49 @@ html.dark .resp-download-link {
 html.dark .resp-download-link:hover {
   background: var(--primary-500);
   color: var(--text-on-primary);
+}
+/* ===== 失败诊断卡 ===== */
+.resp-diagnosis {
+  margin: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-sunken);
+  font-size: var(--text-xs);
+}
+.resp-diagnosis.diag-timeout,
+.resp-diagnosis.diag-network { border-color: var(--warning-border, var(--border-subtle)); background: var(--warning-bg, var(--surface-sunken)); }
+.resp-diagnosis.diag-blocked,
+.resp-diagnosis.diag-variable { border-color: var(--color-warning-alpha-30, var(--border-subtle)); }
+.resp-diagnosis.diag-assertion,
+.resp-diagnosis.diag-client,
+.resp-diagnosis.diag-server { border-color: var(--color-error-alpha-12); background: var(--error-bg); }
+.diag-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.diag-badge { font-weight: var(--weight-semibold); color: var(--text-primary); }
+.diag-curl {
+  border: 1px solid var(--border-subtle); background: var(--surface-card);
+  color: var(--text-secondary); border-radius: var(--radius-sm);
+  padding: 2px 8px; font-size: var(--text-xs); cursor: pointer;
+}
+.diag-curl:hover { color: var(--color-primary); border-color: var(--color-primary); }
+.diag-msg { margin: var(--space-2) 0 0; color: var(--text-primary); word-break: break-word; line-height: 1.5; }
+.diag-hint { margin: var(--space-1) 0 0; color: var(--text-muted); line-height: 1.5; }
+.diag-fails { margin: var(--space-2) 0 0; padding-left: var(--space-4); color: var(--text-secondary); }
+.diag-fails li { margin-top: 2px; }
+.diag-fails code { color: var(--color-primary); margin-right: 6px; }
+@media (max-width: 768px) {
+  .resp-diagnosis { margin: var(--space-2) var(--space-2); }
+  .resp-toolbar { overflow-x: auto; flex-wrap: nowrap; }
+  .resp-headerbar { flex-wrap: wrap; gap: var(--space-2); }
+  .resp-headerbar-tabs {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .resp-headerbar-tabs::-webkit-scrollbar { display: none; }
+  .resp-hdr-tab { flex: 0 0 auto; }
+  .resp-headerbar-meta { flex: 0 0 auto; }
 }
 </style>
