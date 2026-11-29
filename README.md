@@ -1,145 +1,144 @@
 # API Pilot
 
-> 企业级接口自动化测试平台 — 支持 API 管理、测试用例编写、场景编排、定时调度和测试报告分析
+接口自动化测试平台：从接口管理、用例编写、场景编排，到批量执行与测试报告。后端 FastAPI + SQLAlchemy(async)，前端 Vue 3 + TypeScript，内置一套电商演示数据，克隆下来三分钟能跑通。
 
-[![CI](https://img.shields.io/badge/CI-GitHub_Actions_4_workflows-blue)](https://github.com/chenjunda0901/api-pilot/actions) [![Local CI](https://img.shields.io/badge/local%20CI-bash%20scripts%2Fci--local.sh-informational)](scripts/ci-local.sh)
+[![CI](https://img.shields.io/badge/CI-GitHub_Actions_4_workflows-blue)](https://github.com/chenjunda0901/api-pilot/actions)
+[![Local CI](https://img.shields.io/badge/local%20CI-bash%20scripts%2Fci--local.sh-informational)](scripts/ci-local.sh)
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)
+![Vue](https://img.shields.io/badge/Vue-3.5-brightgreen)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
-[Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green) ![Vue](https://img.shields.io/badge/Vue-3.5-brightgreen) ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue) ![License](https://img.shields.io/badge/License-MIT-yellow)
+![工作台](docs/screenshots/01-dashboard.png)
 
----
+## 这是什么
 
-## 目录
+一个完整的接口测试工作台，而不是接口调试器的壳子：
 
-- [功能特性](#功能特性)
-- [技术栈](#技术栈)
-- [快速开始](#快速开始)
-  - [本地开发启动](#本地开发启动)
-- [目录结构](#目录结构)
-- [API 概览](#api-概览)
-- [执行引擎](#执行引擎)
-- [测试](#测试)
-  - [后端测试](#后端测试)
-  - [前端 E2E 测试](#前端-e2e-测试)
-  - [CI/CD](#cicd)
-- [贡献指南](#贡献指南)
-- [设计文档](#设计文档)
-- [License](#license)
+- **接口层**：分类树管理接口，支持 Apifox / OpenAPI 导入，环境变量做多环境切换
+- **执行层**：单接口调试、参数化用例、线性场景（步骤间变量传递、断言、条件、数据驱动）
+- **质量层**：Mock 规则、Cron 定时执行、执行报告、报告分享与对比
+- **平台层**：JWT 双 Token、项目成员权限、审计日志、回收站、Prometheus 指标
 
----
+规模（`git ls-files` 实测）：
 
-## 功能特性
+| 维度 | 数量 |
+|---|---:|
+| 后端代码（`backend/app`） | 37,772 行 Python |
+| 后端测试 | 1,093 行 / 112 个用例 |
+| 前端代码 | 52,948 行 Vue + 17,761 行 TS + 22,681 行 CSS |
+| 前端测试 | 73 个用例（工具层行覆盖 88%） |
+| 对外 API | 176 条路径 / 239 个操作（OpenAPI 实测） |
+| 页面组件 | 42 个组件 / 22 条路由 |
 
-- **项目管理** — 多项目支持，成员权限管理
-- **接口管理** — 分类树结构，支持 Apifox / OpenAPI 导入
-- **环境管理** — 多环境配置，变量替换
-- **测试用例** — 参数化用例，自动断言
-- **场景编排** — 线性 / 图结构场景，支持步骤依赖
-- **执行引擎** — 支持单步 / 场景 / 全量执行，带变量提取和渲染
-- **Mock 服务** — 灵活的 Mock 规则配置，支持延迟模拟和自定义响应头
-- **定时调度** — Cron 表达式定时执行
-- **报告系统** — 详细执行报告，支持分享
+## 功能截图
 
-## 技术栈
+| 接口调试 | 场景编排 |
+|---|---|
+| ![接口调试](docs/screenshots/02-api-editor.png) | ![场景编排](docs/screenshots/03-scenes.png) |
 
-### 后端
+| 测试报告 | 移动端 |
+|---|---|
+| ![测试报告](docs/screenshots/04-reports.png) | ![移动端报告](docs/screenshots/05-mobile.png) |
 
-| 组件 | 技术选型 |
-|------|---------|
-| 框架 | FastAPI 0.115 |
-| 数据库 | SQLite + SQLAlchemy (async, aiosqlite) |
-| 迁移工具 | Alembic |
-| 认证 | JWT |
-| 任务调度 | APScheduler |
-| 测试 | pytest + pytest-asyncio (asyncio_mode=auto) |
-| 代码质量 | Ruff (lint + format) |
+## 技术亮点
 
-### 前端
+挑几个能在面试里展开讲的。
 
-| 组件 | 技术选型 |
-|------|---------|
-| 框架 | Vue 3.5 + TypeScript 5.7 |
-| 构建工具 | Vite 6 |
-| UI 组件 | Element Plus 2.9 |
-| 状态管理 | Pinia |
-| 路由 | Vue Router (Hash 模式) |
-| 编辑器 | Monaco Editor |
-| 测试 | Playwright 1.50 (chromium) |
+**1. 执行引擎按职责拆开，每个部件都能单测**
 
-### DevOps
+一次执行涉及变量渲染、请求构建、断言求值、脚本沙箱、报告落库五件事。这些没有堆在一个 1600 行的大类里，而是拆成独立模块（`services/executor/`）：`variable_renderer`、`request_builder`、`assertion_engine`、`script_executor`、`condition_eval`、`report_builder`、`variable_context`。执行器只保留编排，其余部分可以脱离数据库单独测试——断言引擎、请求构建器、变量解析都有对应单测。
 
-| 组件 | 技术选型 |
-|------|---------|
-| 容器化 | Docker (多阶段构建) |
-| 编排 | Docker Compose |
-| CI | GitHub Actions (4 workflows) |
-| 代码规范 | TypeScript Strict Mode + vue-tsc |
+**2. 五层变量作用域 + 加密存储**
+
+变量按 `runtime > case > env > project > global` 覆盖，支持 `{{var}}` 递归渲染与循环引用检测。标记为 secret 的变量用 Fernet 加密落库，密钥由 `SECRET_KEY` 派生，读取时在日志和响应里一律脱敏为 `<secret>`。
+
+**3. SSRF 防护做成白名单，不是黑名单**
+
+请求目标先过 `validate_request_url`：只允许 http/https，解析 DNS 后拒绝私网、回环、链路本地、CGNAT、云元数据地址（`169.254.169.254`）和 IPv6 映射地址；开发环境可通过配置放行 localhost，生产环境额外走 `ALLOWED_API_HOSTS` 白名单。这部分有 13 个单测覆盖各种地址段。
+
+**4. 幂等与限流的存储后端可切换**
+
+写操作走 `IdempotencyMiddleware`：LRU + TTL + 请求指纹，同一个 `Idempotency-Key` 重复提交返回首次结果。存储抽象成接口，配了 `REDIS_URL` 自动切 Redis（多 worker / 多副本下内存实现会失效），没配则回落进程内。限流器同理。
+
+**5. 可观测性是可抓取的，不是日志里翻**
+
+`/metrics` 输出 Prometheus 格式：QPS、状态码分布、延迟直方图（11 个桶）、慢请求计数、路由 Top50、并发水位、场景执行次数与失败数。健康检查分 `/health/live` 和 `/health/ready`，后者真实探 DB 与调度器，DB 不可用时返回 503 让编排器摘流量，调度器挂了只降级不摘流量。
+
+**6. 前端有一套自己的设计系统**
+
+1077 行 design token（色阶、四层阴影、8 级圆角、缓动曲线），全站单一图标库（lucide），HTTP 方法与状态徽章收敛成共用组件，业务 CSS 里不出现裸色值。375px 宽度下侧栏变抽屉、请求行分三行、报告卡纵向堆叠——不是"能点"而是能读。
+
+## 架构
+
+```
+┌──────────────┐   /api/*   ┌──────────────────────────────────┐
+│  Vue 3 SPA   │ ─────────▶ │  FastAPI                         │
+│  Pinia/Vite  │            │  ├─ 中间件：Trace / Timeout      │
+└──────────────┘            │  │          幂等 / 指标 / 日志   │
+                            │  ├─ 路由层 24 个模块              │
+                            │  ├─ 服务层 ── executor（执行引擎）│
+                            │  │        ── mock_engine          │
+                            │  │        ── report/import/export │
+                            │  └─ 数据层 SQLAlchemy async       │
+                            └──────────┬───────────────────────┘
+                                       │
+                          SQLite（单机）/ PostgreSQL（多 worker）
+                          Redis（可选：幂等 + 限流）
+```
+
+细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：请求生命周期、执行引擎时序、数据模型、中间件顺序。
 
 ## 快速开始
 
-### 前置依赖
-
-| 工具 | 版本要求 |
-|------|---------|
-| Python | >= 3.12 |
-| Node.js | >= 20 |
-| pnpm | 11.8（由 `packageManager` 锁定） |
-
-### 1. 克隆项目
+前置：Python 3.12、Node 20、pnpm 11.8。
 
 ```bash
 git clone https://gitee.com/Lucifer701/api-pilot.git
 cd api-pilot
-```
 
-### 2. 启动后端
-
-```bash
+# 终端 1：后端（首次启动自动建表 + 写入演示数据）
 cd backend
-
-# 安装依赖
 pip install -r requirements.txt
-
-# 启动开发服务器（首次启动自动建表并写入演示数据）
 python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 5000
-```
 
-后端默认运行在 **`http://localhost:5000`**，API 文档地址 **`http://localhost:5000/docs`**。
-
-> **关于建表与迁移**：本项目以 SQLAlchemy `Base.metadata.create_all` 作为建表权威——应用启动时自动建全量表并写入演示数据，**无需先执行任何迁移命令**。
->
-> `backend/alembic/` 保留了历史增量迁移（2026-05 之后的结构变更记录）。需要注意的是：迁移基线只覆盖部分表，其余表由 `create_all` 创建，两者尚未完全对齐，因此**不建议对已有库直接执行 `alembic upgrade head`**（会因表已存在而中断）。迁移链重建（以 `create_all` 结果生成基线 + `alembic stamp head` 对齐存量库）已列入待办。
->
-> 改表结构的正确姿势：先在 `app/models/` 修改模型，应用启动自动同步；对外发版时再补一条 Alembic 迁移，并在 CI 中校验。
-
-### 3. 启动前端
-
-另开一个终端窗口：
-
-```bash
+# 终端 2：前端
 cd frontend
-
-# 安装依赖
 pnpm install
-
-# 启动开发服务器
 pnpm run dev
 ```
 
-前端默认运行在 **`http://localhost:8080`**，开发模式下 `/api` 请求自动代理到后端 5000 端口。
+打开 http://localhost:8080 ，演示账号 `admin` / `admin123`。接口文档在 http://localhost:5000/docs 。
 
-### 4. 访问系统
+首次启动会自动创建 6 个分类、16 个接口、22 个用例、4 个场景、6 份历史报告，登录后直接能点。
 
-打开浏览器访问 **`http://localhost:8080`**。
+> **关于建表与迁移**：建表权威是 SQLAlchemy `Base.metadata.create_all`（应用启动执行），全新环境不需要跑迁移。`backend/alembic/` 保留历史增量迁移，但与 models 尚未完全对齐，**不建议对已有库执行 `alembic upgrade head`**；迁移链重建已列入待办。改结构时先改 `app/models/`，应用启动即同步。
 
-系统首次启动时自动建表，并创建演示项目与接口数据。演示账号：`admin` / `admin123`（首次登录后请修改密码）。
-
-### (可选) Docker 部署
-
-项目也支持 Docker 一键部署（详见 Dockerfile），但非必需：
+Docker（可选）：
 
 ```bash
-docker compose up -d
+docker compose up -d                    # 单机：SQLite
+docker compose -f docker-compose.prod.yml up -d   # 生产：PG + Redis + 4 worker
 ```
+
+## 测试与质量
+
+| 层 | 规模 | 命令 | 门禁 |
+|---|---|---|---|
+| 后端单元测试 | 112 用例 | `cd backend && pytest` | 覆盖率 ≥ 28%（当前 30.1%） |
+| 前端单元测试 | 73 用例 | `cd frontend && pnpm exec vitest run --coverage` | 工具层 lines 65% / branches 55%（当前 88%） |
+| 端到端 | 10 个 spec | `cd frontend && pnpm exec playwright test` | 夜间回归 |
+
+后端用例覆盖执行引擎（断言/变量渲染/脚本沙箱）、Mock 场景匹配、SSRF 地址校验、导入器解析、指标聚合、健康探针、数据库方言适配。
+
+一条命令复现全部 CI：
+
+```bash
+bash scripts/ci-local.sh      # 或 make ci
+```
+
+CI 用 GitHub Actions，四个 workflow（后端 / 前端 / 镜像 / 夜间 E2E），触发条件、门禁与本地命令一一对应；细节见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#ci)。
 
 ## 目录结构
 
@@ -147,219 +146,42 @@ docker compose up -d
 api-pilot/
 ├── backend/
 │   ├── app/
-│   │   ├── config.py       # 应用配置（端口/数据库/密钥）
-│   │   ├── main.py         # 应用入口
-│   │   ├── core/           # 核心异常
-│   │   ├── middleware/     # 中间件（认证）
-│   │   ├── models/         # 数据模型（16 个）
-│   │   ├── routers/        # API 路由（24 个模块，240+ 端点）
-│   │   ├── schemas/        # Pydantic 模型
+│   │   ├── middleware/     # trace、超时、幂等、指标、结构化日志
+│   │   ├── routers/        # 24 个路由模块
 │   │   ├── services/       # 业务逻辑
-│   │   │   └── executor/   # 执行引擎（线性/图/断言/变量渲染）
-│   │   └── utils/          # 工具函数
-│   ├── alembic/            # 数据库迁移
-│   ├── data/               # SQLite 数据文件（首次启动自动创建）
-│   └── tests/              # 后端测试（冒烟：可运行性基线）
+│   │   │   └── executor/   # 执行引擎（7 个可单测模块）
+│   │   ├── models/         # SQLAlchemy 模型
+│   │   └── utils/          # SSRF 校验、密码、加密、调度
+│   └── tests/              # 112 个用例
 ├── frontend/
 │   ├── src/
-│   │   ├── api/            # API 请求封装
-│   │   ├── components/     # Vue 组件
-│   │   ├── composables/    # 组合式 API
-│   │   ├── constants/      # 常量定义
-│   │   ├── layouts/        # 布局组件
-│   │   ├── router/         # 路由配置
-│   │   ├── stores/         # Pinia Store
-│   │   ├── styles/         # 全局样式
-│   │   ├── types/          # TypeScript 类型定义
-│   │   ├── utils/          # 工具函数
-│   │   └── views/          # 页面视图
-│   └── e2e/                # E2E 测试（10 个 spec，14+ 测试用例）
-├── .github/workflows/
-│   ├── backend-ci.yml      # 后端 CI：ruff → pytest+覆盖率 → 启动冒烟
-│   ├── frontend-ci.yml     # 前端 CI：typecheck → eslint → vitest → build
-│   ├── frontend-e2e-nightly.yml  # E2E 夜间回归（Playwright）
-│   └── docker-build.yml    # 镜像构建（可选推送）
-├── scripts/ci-local.sh     # 本地一键复现 CI（与 workflow 步骤等价）
-├── Makefile                # make ci / dev / test / lint 入口
-├── Dockerfile.backend      # 后端 Docker 多阶段构建（可选）
-├── Dockerfile.frontend     # 前端 Docker 多阶段构建（可选）
-├── docker-compose.yml      # 单机编排（SQLite，可选）
-├── docker-compose.prod.yml # 生产编排（PostgreSQL + Redis + 4 worker）
-├── .dockerignore           # Docker 构建忽略规则
+│   │   ├── components/     # 42 个组件
+│   │   ├── composables/    # 组合式函数
+│   │   ├── stores/         # Pinia
+│   │   ├── styles/         # design token + 响应式
+│   │   └── views/          # 页面
+│   └── e2e/                # Playwright
+├── docs/                   # 架构、决策、开发、功能文档
+├── scripts/ci-local.sh     # 本地复现 CI
+├── Makefile
+└── .github/workflows/      # 4 个 workflow
 ```
 
-## API 概览
+## 文档
 
-所有 API 端点前缀为 `/api`，认证接口除外。认证方式为 JWT Bearer Token。
+| 文档 | 内容 |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 分层、请求链路、执行引擎、数据模型、中间件 |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | 关键技术选型的取舍记录（ADR） |
+| [docs/FEATURES.md](docs/FEATURES.md) | 功能清单、API 概览、Mock 规则、E2E 用例表 |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | 开发环境、命令、代码约定、CI 对应关系 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本迭代记录 |
 
-### 认证模块
+## 关于作者
 
-| 端点 | 方法 | 功能 | 认证 |
-|------|------|------|------|
-| `/api/auth/register` | POST | 用户注册 | 否 |
-| `/api/auth/login` | POST | 用户登录，返回 JWT Token | 否 |
-| `/api/auth/refresh` | POST | 刷新 Token | 是 |
-| `/api/auth/me` | GET | 获取当前用户信息 | 是 |
+陈俊达，12 年软件测试经验，其中 7 年测试团队管理（5 人团队，负责电商交易平台的质量体系）。这个项目是业余时间独立设计与实现的全栈练手项目，用来验证"测试平台该怎么做"的想法，也是工程能力的展示样本。
 
-### 核心业务模块
-
-| 路由前缀 | 功能 | 主要端点 |
-|---------|------|---------|
-| `/api/projects` | 项目管理 | CRUD + 成员管理 |
-| `/api/categories` | 接口分类 | 分类树 CRUD |
-| `/api/apis` | 接口定义 | CRUD + 导入（Apifox/OpenAPI） |
-| `/api/environments` | 环境管理 | CRUD，多 Base URL 配置 |
-| `/api/cases` | 测试用例 | CRUD，参数化配置 |
-| `/api/scenes` | 场景管理 | CRUD，步骤编排 |
-| `/api/scene-categories` | 场景分类 | 分类树 CRUD |
-| `/api/run` | 测试执行 | 单步 / 场景 / 全量执行 |
-| `/api/reports` | 测试报告 | 查询 / 详情 / 分享 |
-| `/api/mock` | Mock 规则 | CRUD，启用/禁用切换 |
-| `/api/import-export` | 导入导出 | 项目级导入导出 |
-| `/api/search` | 全局搜索 | 跨模块全文搜索 |
-| `/api/system` | 系统管理 | 健康检查 / 配置信息 |
-
-### Mock 服务详情
-
-Mock 服务支持灵活的规则配置，适用于前后端分离开发中的接口模拟：
-
-- **匹配条件** — 按请求方法（GET/POST/PUT/DELETE）和路径匹配
-- **响应配置** — 自定义状态码、响应头、响应体
-- **延迟模拟** — 可配置响应延迟（毫秒），模拟真实网络环境
-- **启用控制** — 每条规则可独立启用/禁用
-
-## 执行引擎
-
-| 组件 | 说明 |
-|------|------|
-| **LinearExecutor** | 线性执行器，按顺序执行步骤，支持变量提取和断言 |
-| **ExecutionEngine** | 图执行器，支持步骤依赖和拓扑排序 |
-| **AssertionEngine** | 断言引擎，支持 JSONPath 提取和多种比较操作 |
-| **VariableRenderer** | 变量渲染器，支持 `{{variable}}` 模板语法 |
-
-## 测试
-
-### 后端测试
-
-当前 112 个用例，覆盖执行引擎（断言/变量渲染/脚本沙箱）、Mock 场景匹配、SSRF 防护、导入器、指标聚合与健康探针。
-
-```bash
-cd backend
-
-# 运行全部测试
-pytest
-
-# 运行单个文件
-pytest tests/test_mock_engine.py
-
-# 带覆盖率报告（CI 门禁 28%，当前基线 30%）
-pytest --cov=app --cov-report=term-missing --cov-fail-under=28
-```
-
-### 前端单元测试
-
-当前 73 个用例，覆盖工具层（safeAccess/deepEqual/json/retry/validation）、tabsStore、useSWR 与 useSubmitLock；覆盖率门禁 lines 65 / branches 55。
-
-```bash
-cd frontend
-pnpm exec vitest run --coverage
-```
-
-### 前端 E2E 测试
-
-```bash
-cd frontend
-
-# 安装 Playwright 浏览器（首次）
-pnpm exec playwright install chromium
-
-# 启动后端（终端 1）
-cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port 5000
-
-# 启动前端（终端 2）
-cd frontend && pnpm run dev
-
-# 运行 E2E 测试（终端 3）
-pnpm exec playwright test
-
-# 运行单个测试文件
-pnpm exec playwright test e2e/user-08-power-user.spec.ts
-
-# 查看 HTML 报告
-pnpm exec playwright show-report
-```
-
-E2E 测试覆盖范围：
-
-| 测试文件 | 覆盖场景 |
-|---------|---------|
-| `user-01-new-user.spec.ts` | 新用户注册与首次上手流程 |
-| `user-02-developer.spec.ts` | 开发者角色：接口定义与调试 |
-| `user-03-tester.spec.ts` | 测试角色：用例编写与执行 |
-| `user-04-qa-manager.spec.ts` | QA 经理角色：报告与质量看板 |
-| `user-05-project-admin.spec.ts` | 项目管理员：成员与权限管理 |
-| `user-06-doc-maintainer.spec.ts` | 文档维护角色 |
-| `user-07-mock-user.spec.ts` | Mock 规则配置与启用切换 |
-| `user-08-power-user.spec.ts` | 高频用户全功能操作 |
-| `user-09-readonly-guest.spec.ts` | 只访客权限边界（404 / 无权限） |
-| `user-10-concurrent.spec.ts` | 并发操作场景 |
-| `full-feature-test.spec.ts` | 全功能端到端回归 |
-
-### CI/CD
-
-持续集成定义在 `.github/workflows/`（Gitee 为主仓，GitHub 为镜像并承载 Actions）。四个 workflow：
-
-| Workflow | 触发 | 内容 | 门禁 |
-|---|---|---|---|
-| `backend-ci.yml` | push/PR（`backend/**`） | ruff → pip-audit → pytest+覆盖率 → uvicorn 启动冒烟（`/api/health`） | 覆盖率 ≥ 28% |
-| `frontend-ci.yml` | push/PR（`frontend/**`） | vue-tsc → eslint → vitest+覆盖率 → vite build | 工具层 lines ≥ 65% / branches ≥ 55% |
-| `docker-build.yml` | push `main` / `v*` tag | buildx 构建前后端镜像；配置 `DOCKER_USERNAME`+`DOCKER_PASSWORD` 时推送，否则仅构建验证 | 构建成功 |
-| `frontend-e2e-nightly.yml` | 每日 04:30 / 手动 | 拉起后端+前端，Playwright 全量 E2E，失败上传 report/trace | E2E 全通过 |
-
-工程约束：所有 workflow 都有 `permissions: contents: read`、`concurrency` 取消同分支重复运行、`timeout-minutes` 上限；pnpm 版本与 `package.json` 的 `packageManager`（11.8.0）对齐，避免 lockfile 漂移；后端 CI 额外验证"全新环境能起来"，不只跑单测。
-
-#### 本地一键复现
-
-CI 步骤都可在本地等价执行，不需要等 Actions：
-
-```bash
-bash scripts/ci-local.sh          # 后端 + 前端全量
-bash scripts/ci-local.sh backend  # 仅后端（ruff + pytest + 启动冒烟）
-bash scripts/ci-local.sh frontend # 仅前端（typecheck + lint + vitest + build）
-
-# 或
-make ci
-```
-
-## 贡献指南
-
-欢迎贡献代码！请遵循以下流程：
-
-1. **Fork 项目** 并创建你的特性分支
-2. **遵循代码规范**：
-   - 后端：Ruff 规范（`ruff check backend/`）
-   - 前端：TypeScript Strict Mode（`vue-tsc --noEmit`）
-3. **编写测试** — 新功能需包含对应的后端测试或前端 E2E 测试
-4. **提交前检查**：
-   ```bash
-   bash scripts/ci-local.sh   # 等价于 CI 全流程
-   # 或分端执行
-   make ci-backend && make ci-frontend
-   ```
-5. **提交 PR** 到 `main` 分支，CI 自动运行
-
-### 开发环境要求
-
-| 工具 | 版本要求 |
-|------|---------|
-| Python | >= 3.12 |
-| Node.js | >= 20 |
-| pnpm | 11.8（由 `packageManager` 锁定） |
-| Docker (可选) | >= 24.0 |
-
-## 设计文档
-
-项目设计文档和实现计划在项目演进过程中持续迭代。相关设计细节可参考 Git 历史记录或项目 Issues。
+方向：测试开发 / 质量工程 / 测试团队管理。邮箱：13715316503@163.com
 
 ## License
 

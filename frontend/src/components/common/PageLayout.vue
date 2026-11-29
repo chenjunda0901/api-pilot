@@ -346,6 +346,19 @@ html.dark .page-layout :deep(textarea:focus-visible) {
     padding: var(--space-2) var(--space-3);
   }
 
+  /* 小屏：筛选区独占一行，内部控件才能撑满而不是被挤在右侧 */
+  .page-compact-filter {
+    flex: 1 1 100%;
+    min-width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .page-compact-extra {
+    width: 100%;
+  }
+
   .page-content {
     gap: var(--space-3);
   }

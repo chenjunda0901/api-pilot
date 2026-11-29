@@ -625,3 +625,58 @@ html.dark .compare-summary {
     gap: var(--space-2);
   }
 }
+
+/* ============================================================
+   移动端补丁：报告卡片纵向堆叠 + 筛选控件全宽
+   （卡片内 body 是横向 flex，窄屏下 meta 会被压成竖排）
+   ============================================================ */
+@media (max-width: 767px) {
+  .report-card-body {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  .report-card-top {
+    flex: 0 0 100%;
+    margin-bottom: 2px;
+  }
+
+  .report-card-meta {
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    row-gap: 2px;
+  }
+
+  .report-card-meta .meta-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .page-head-left,
+  .page-head-actions {
+    flex: 1 1 100%;
+    min-width: 100%;
+    width: 100%;
+  }
+
+  .page-head-left .el-input {
+    width: 100% !important;
+  }
+
+  .page-head-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .page-head-actions .el-date-editor {
+    width: 100% !important;
+  }
+
+  .page-head-actions .el-select {
+    width: calc(50% - 3px) !important;
+  }
+}
