@@ -92,7 +92,7 @@
 
 ## 快速开始
 
-前置：Python 3.12、Node 20、pnpm 11.8。
+前置：Python 3.12、Node 22、pnpm 11.8。
 
 ```bash
 git clone https://gitee.com/Lucifer701/api-pilot.git

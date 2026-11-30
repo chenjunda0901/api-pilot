@@ -5,7 +5,7 @@
 | 工具 | 版本 | 说明 |
 |---|---|---|
 | Python | 3.12 | 后端与测试 |
-| Node.js | 20+ | 前端构建 |
+| Node.js | 22+ | 前端构建（pnpm 11 需要 Node 22） |
 | pnpm | 11.8 | 由 `package.json` 的 `packageManager` 锁定 |
 | Docker | 24+（可选） | 容器化部署 |
 

@@ -52,7 +52,7 @@ jobs:
       - name: 设置 Node.js 20（含 pnpm 缓存）
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'pnpm'
           cache-dependency-path: frontend/pnpm-lock.yaml
 
