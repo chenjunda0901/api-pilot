@@ -1,3 +1,4 @@
+# pnpm 11 构建脚本白名单（pnpm 10.4+ 起设置从 package.json 移到 pnpm-workspace.yaml）
 allowBuilds:
   esbuild: true
   vue-demi: true

@@ -12,8 +12,9 @@ WORKDIR /app
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
 
 # 使用 corepack 启用 pnpm（版本与 package.json 的 packageManager 对齐）
+# HUSKY=0：镜像内没有 .git，跳过 git hook 安装
 RUN corepack enable && corepack prepare pnpm@11.8.0 --activate \
-    && pnpm install --frozen-lockfile
+    && HUSKY=0 pnpm install --frozen-lockfile
 
 COPY frontend/ .
 RUN pnpm run build
