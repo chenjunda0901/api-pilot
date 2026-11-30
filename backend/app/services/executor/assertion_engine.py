@@ -78,11 +78,20 @@ def _safe_re_search(pattern: str, text: str) -> "re.Match[str] | None":
         compiled = re.compile(pattern)
         # 使用线程池执行正则，设置超时避免事件循环阻塞
         import concurrent.futures
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+
+        # 注意：不能用 `with ThreadPoolExecutor(...)`——它退出时隐式 shutdown(wait=True)，
+        # 即使 result(timeout) 已超时，也要等失控正则跑完才返回，超时形同虚设。
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        try:
             future = pool.submit(compiled.search, text)
             return future.result(timeout=_REGEX_TIMEOUT)
-    except concurrent.futures.TimeoutError:
-        return None
+        except concurrent.futures.TimeoutError:
+            return None
+        except re.error:
+            return None
+        finally:
+            # Python 无法强杀线程，至少保证调用方不被阻塞
+            pool.shutdown(wait=False, cancel_futures=True)
     except re.error:
         return None
 

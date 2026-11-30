@@ -258,9 +258,16 @@ class HTTPClient:
                 self.circuit_breaker.record_failure()
                 raise
         
-        # 执行请求（带重试）
+        # 执行请求（带重试）：只对幂等方法自动重试
+        # POST/PATCH 重发 5xx 会重复下单、重复写入，必须由调用方显式承担
+        idempotent_method = method.upper() in ("GET", "HEAD", "OPTIONS")
+        max_attempts = (
+            self.retry_config.max_attempts
+            if (not skip_retry and idempotent_method)
+            else 1
+        )
         last_error = None
-        for attempt in range(self.retry_config.max_attempts if not skip_retry else 1):
+        for attempt in range(max_attempts):
             try:
                 return await _do_request()
             except RetryableError as e:
