@@ -2,8 +2,10 @@
 
 接口自动化测试平台：从接口管理、用例编写、场景编排，到批量执行与测试报告。后端 FastAPI + SQLAlchemy(async)，前端 Vue 3 + TypeScript，内置一套电商演示数据，克隆下来三分钟能跑通。
 
-[![CI](https://img.shields.io/badge/CI-4%20workflows%20%C2%B7%20local%20reproducible-blue)](scripts/ci-local.sh)
-[![Tests](https://img.shields.io/badge/tests-112%20backend%20%2F%2073%20frontend-brightgreen)](#测试与质量)
+[![Backend CI](https://github.com/chenjunda0901/api-pilot/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/chenjunda0901/api-pilot/actions/workflows/backend-ci.yml)
+[![Frontend CI](https://github.com/chenjunda0901/api-pilot/actions/workflows/frontend-ci.yml/badge.svg?branch=main)](https://github.com/chenjunda0901/api-pilot/actions/workflows/frontend-ci.yml)
+[![Docker Build](https://github.com/chenjunda0901/api-pilot/actions/workflows/docker-build.yml/badge.svg?branch=main)](https://github.com/chenjunda0901/api-pilot/actions/workflows/docker-build.yml)
+[![Local CI](https://img.shields.io/badge/local%20CI-bash%20scripts%2Fci--local.sh-informational)](scripts/ci-local.sh)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)
 ![Vue](https://img.shields.io/badge/Vue-3.5-brightgreen)
