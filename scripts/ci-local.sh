@@ -41,7 +41,7 @@ backend_ci() {
     && API_PILOT_SECRET_KEY=ci-test-secret-key-0123456789abcdef0123456789 \
        DATABASE_URL=sqlite+aiosqlite:///./data/api_pilot_ci.db \
        "$PYTHON_BIN" -m pytest tests/ -q --timeout=60 \
-         --cov=app --cov-report=term-missing --cov-fail-under=28 ) || fail "pytest"
+         --cov=app --cov-report=term-missing --cov-fail-under=45 ) || fail "pytest"
 
   step "Backend: 启动冒烟（/api/health）"
   (

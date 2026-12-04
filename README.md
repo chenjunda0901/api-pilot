@@ -128,7 +128,7 @@ docker compose -f docker-compose.prod.yml up -d   # 生产：PG + Redis + 4 work
 
 | 层 | 规模 | 命令 | 门禁 |
 |---|---|---|---|
-| 后端单元测试 | 284 用例 | `cd backend && pytest` | 覆盖率 ≥ 28%（当前 50%） |
+| 后端单元测试 | 284 用例 | `cd backend && pytest` | 覆盖率 ≥ 45%（当前 50%） |
 | 前端单元测试 | 73 用例 | `cd frontend && pnpm exec vitest run --coverage` | 工具层 lines 65% / branches 55%（当前 88%） |
 | 端到端 | 10 个 spec | `cd frontend && pnpm exec playwright test` | 夜间回归 |
 

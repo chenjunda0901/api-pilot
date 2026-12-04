@@ -32,7 +32,7 @@ pnpm run dev
 # 后端
 ruff check app tests            # 静态检查
 pytest -q                       # 全部测试
-pytest --cov=app --cov-fail-under=28   # 覆盖率门禁
+pytest --cov=app --cov-fail-under=45   # 覆盖率门禁
 
 # 前端
 pnpm run typecheck              # vue-tsc
@@ -50,7 +50,7 @@ make ci
 
 | Workflow | 本地等价命令 | 门禁 |
 |---|---|---|
-| `backend-ci.yml` | `bash scripts/ci-local.sh backend` | 覆盖率 ≥ 28% |
+| `backend-ci.yml` | `bash scripts/ci-local.sh backend` | 覆盖率 ≥ 45% |
 | `frontend-ci.yml` | `bash scripts/ci-local.sh frontend` | 工具层 lines 65% / branches 55% |
 | `docker-build.yml` | `docker build -f Dockerfile.backend .` | 构建成功 |
 | `frontend-e2e-nightly.yml` | `pnpm exec playwright test` | E2E 全通过 |

@@ -77,7 +77,7 @@ jobs:
           mkdir -p data
           pytest tests/ -q --timeout=60 \
             --cov=app --cov-report=term-missing --cov-report=xml \
-            --cov-fail-under=28
+            --cov-fail-under=45
 
       - name: 启动冒烟（uvicorn 起服务 + 健康检查）
         run: |
