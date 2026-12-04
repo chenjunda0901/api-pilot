@@ -4,7 +4,7 @@ idempotency 存储、结构化日志工具。"""
 import pytest
 
 from app.services.diff import JSONDiffer, diff
-from app.services.idempotency import IdempotencyStore
+from app.services.idempotency import IdempotencyError, IdempotencyStore
 from app.services.json_schema_validator import (
     JSONSchemaError,
     JSONSchemaValidator,
@@ -21,7 +21,6 @@ from app.utils.logging import (
     get_request_logger,
 )
 from app.utils.response import fail, success
-
 
 # ---------------------------------------------------------------------------
 # diff
@@ -162,7 +161,7 @@ def test_idempotency_store_roundtrip_and_ttl():
     assert store.get("k1") == {"r": 1}
     store.delete("k1")
     assert store.get("k1") is None
-    with pytest.raises(Exception):
+    with pytest.raises(IdempotencyError):
         store.get("")
 
 

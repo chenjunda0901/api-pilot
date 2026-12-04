@@ -16,7 +16,10 @@ from app.services.apifox_importer import (
     _parse_global_variables,
     _parse_servers,
 )
-from app.services.executor.script_executor import execute_post_script, execute_pre_script
+from app.services.executor.script_executor import (
+    execute_post_script,
+    execute_pre_script,
+)
 
 pytestmark = pytest.mark.asyncio
 

@@ -10,6 +10,7 @@ from app.services.notifier import (
     EmailNotifier,
     FeishuNotifier,
     NotifierDispatcher,
+    NotifierError,
     SlackNotifier,
     WeChatNotifier,
 )
@@ -22,7 +23,7 @@ VARS = {"status": "passed", "plan_id": 1, "pass_count": 3, "fail_count": 0, "dur
 
 def test_feishu_build_request_and_sign():
     n = FeishuNotifier(url="https://open.feishu.cn/hook/x", secret="sec")
-    method, url, headers, body = n._build_request(PAYLOAD, VARS)
+    method, url, _headers, body = n._build_request(PAYLOAD, VARS)
     assert method == "POST" and url.startswith("https://open.feishu.cn")
     parsed = json.loads(body)
     assert "timestamp" in parsed and "sign" in parsed  # 有 secret 时签名
@@ -31,7 +32,7 @@ def test_feishu_build_request_and_sign():
     _, _, _, body2 = plain._build_request(PAYLOAD, VARS)
     assert "sign" not in json.loads(body2)
 
-    with pytest.raises(Exception):
+    with pytest.raises(NotifierError):
         FeishuNotifier(url="")._build_request(PAYLOAD, VARS)
 
 
@@ -39,24 +40,24 @@ def test_dingtalk_sign():
     n = DingTalkNotifier(
         url="https://oapi.dingtalk.com/robot/send?access_token=t", secret="SEC123"
     )
-    method, url, headers, body = n._build_request(PAYLOAD, VARS)
+    _method, _url, _headers, body = n._build_request(PAYLOAD, VARS)
     parsed = json.loads(body)
     assert "timestamp" in parsed and "sign" in parsed  # 加签字段在请求体内
 
 
 def test_wechat_and_slack_payloads():
     w = WeChatNotifier(url="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=k")
-    method, url, headers, body = w._build_request(PAYLOAD, VARS)
+    method, url, _headers, _body = w._build_request(PAYLOAD, VARS)
     assert url.startswith("https://qyapi.weixin.qq.com") and method == "POST"
     s = SlackNotifier(url="https://hooks.slack.com/services/x")
-    method2, url2, _, body2 = s._build_request(PAYLOAD, VARS)
+    _method2, url2, _, body2 = s._build_request(PAYLOAD, VARS)
     assert url2.startswith("https://hooks.slack.com")
     assert isinstance(json.loads(body2), dict)
 
 
 def test_custom_webhook_payload():
     n = CustomWebhookNotifier(url="https://example.com/hook")
-    method, url, headers, body = n._build_request(PAYLOAD, VARS)
+    method, url, _headers, _body = n._build_request(PAYLOAD, VARS)
     assert url == "https://example.com/hook" and method == "POST"
 
 
@@ -121,7 +122,7 @@ def test_dispatcher_create_channels():
     for channel in ("feishu", "dingtalk", "wechat", "slack", "custom", "email"):
         inst = d.create(channel, url="https://example.com/h")
         assert inst is not None and inst.channel == channel
-    with pytest.raises(Exception):
+    with pytest.raises(NotifierError):
         d.create("no-such-channel", url="https://example.com/h")
 
 

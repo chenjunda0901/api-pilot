@@ -4,7 +4,6 @@
 不断言内部实现细节。
 """
 
-import pytest
 
 from app.services.format_parsers import (
     ConflictStrategy,
@@ -237,7 +236,7 @@ OPENAPI = {
 
 
 def test_parse_openapi_spec():
-    categories, apis, name = _parse_openapi_spec(OPENAPI)
+    _categories, apis, _name = _parse_openapi_spec(OPENAPI)
     assert len(apis) == 3
     for api in apis:
         assert_api_shape(api)
@@ -248,7 +247,7 @@ def test_parse_openapi_spec():
 
 
 def test_parse_openapi_empty():
-    categories, apis, name = _parse_openapi_spec({})
+    _categories, apis, _name = _parse_openapi_spec({})
     assert apis == []
 
 
@@ -353,7 +352,7 @@ def test_parse_bruno():
             {"name": "Health", "method": "get", "url": "/health", "headers": [], "query": []}
         ],
     }
-    _, apis, name = _parse_bruno(data)
+    _, apis, _name = _parse_bruno(data)
     assert len(apis) >= 1
     assert_api_shape(apis[0])
     assert apis[0]["method"] == "GET"

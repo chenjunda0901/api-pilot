@@ -11,7 +11,6 @@ from app.services.executor.report_builder import (
 )
 from app.services.executor.variable_context import build_variables
 
-
 # ---------------------------------------------------------------------------
 # script_executor 纯函数
 # ---------------------------------------------------------------------------
@@ -69,7 +68,7 @@ async def test_execute_pre_script_empty():
 
 
 def test_get_js_engine_available():
-    engine, name = se._get_js_engine()
+    _engine, name = se._get_js_engine()
     assert name in ("quickjs", "js2py")
 
 

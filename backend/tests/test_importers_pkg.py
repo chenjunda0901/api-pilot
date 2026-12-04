@@ -146,7 +146,7 @@ def test_parse_openapi_3_full():
 
 def test_parse_openapi_3_invalid_paths():
     assert parse_openapi_3({"info": {"title": "x"}, "paths": []}) == ([], [], "x")
-    categories, apis, name = parse_openapi_3({})
+    categories, apis, _name = parse_openapi_3({})
     assert apis == [] and categories == []
 
 
@@ -210,7 +210,7 @@ SWAGGER = {
 
 def test_swagger_parameters_and_body():
     op = SWAGGER["paths"]["/widgets"]["post"]
-    query, headers, path, body = _extract_swagger_parameters(op, [], SWAGGER)
+    query, _headers, _path, _body = _extract_swagger_parameters(op, [], SWAGGER)
     assert {p["key"] for p in query} == {"dry"}
     built = _build_body_from_swagger(op["parameters"][0], op, SWAGGER)
     assert built["type"] == "json"
@@ -218,7 +218,7 @@ def test_swagger_parameters_and_body():
 
 
 def test_swagger_responses():
-    schema, examples = _extract_swagger_responses(
+    schema, _examples = _extract_swagger_responses(
         SWAGGER["paths"]["/widgets"]["get"]["responses"], SWAGGER
     )
     assert schema is not None
@@ -227,7 +227,7 @@ def test_swagger_responses():
 
 
 def test_parse_swagger2_full():
-    categories, apis, name = parse_swagger2(SWAGGER)
+    _categories, apis, name = parse_swagger2(SWAGGER)
     assert name == "Legacy API"
     assert len(apis) == 3
     methods = {(a["method"], a["path"]) for a in apis}
@@ -237,7 +237,7 @@ def test_parse_swagger2_full():
 
 
 def test_parse_swagger2_empty():
-    categories, apis, name = parse_swagger2({})
+    _categories, apis, _name = parse_swagger2({})
     assert apis == []
 
 
@@ -322,9 +322,9 @@ def test_parse_har_dedup_and_grouping():
 
 
 def test_parse_har_invalid():
-    categories, apis, name, cases = parse_har({"log": {"entries": "nope"}})
+    _categories, apis, _name, cases = parse_har({"log": {"entries": "nope"}})
     assert apis == [] and cases == []
-    categories, apis, name, cases = parse_har({})
+    _categories, apis, _name, cases = parse_har({})
     assert apis == []
 
 

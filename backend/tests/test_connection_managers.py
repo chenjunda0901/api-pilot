@@ -1,6 +1,5 @@
 """WS / SSE 连接管理器单元测试：房间广播、死连接清理、队列满丢弃。"""
 
-import asyncio
 import json
 
 import pytest
