@@ -28,7 +28,7 @@
 | 维度 | 数量 |
 |---|---:|
 | 后端代码（`backend/app`） | 37,772 行 Python |
-| 后端测试 | 1,093 行 / 112 个用例 |
+| 后端测试 | 5,087 行 / 284 个用例 |
 | 前端代码 | 52,948 行 Vue + 17,761 行 TS + 22,681 行 CSS |
 | 前端测试 | 73 个用例（工具层行覆盖 88%） |
 | 对外 API | 176 条路径 / 239 个操作（OpenAPI 实测） |
@@ -128,7 +128,7 @@ docker compose -f docker-compose.prod.yml up -d   # 生产：PG + Redis + 4 work
 
 | 层 | 规模 | 命令 | 门禁 |
 |---|---|---|---|
-| 后端单元测试 | 112 用例 | `cd backend && pytest` | 覆盖率 ≥ 28%（当前 30.1%） |
+| 后端单元测试 | 284 用例 | `cd backend && pytest` | 覆盖率 ≥ 28%（当前 50%） |
 | 前端单元测试 | 73 用例 | `cd frontend && pnpm exec vitest run --coverage` | 工具层 lines 65% / branches 55%（当前 88%） |
 | 端到端 | 10 个 spec | `cd frontend && pnpm exec playwright test` | 夜间回归 |
 
@@ -154,7 +154,7 @@ api-pilot/
 │   │   │   └── executor/   # 执行引擎（7 个可单测模块）
 │   │   ├── models/         # SQLAlchemy 模型
 │   │   └── utils/          # SSRF 校验、密码、加密、调度
-│   └── tests/              # 112 个用例
+│   └── tests/              # 284 个用例
 ├── frontend/
 │   ├── src/
 │   │   ├── components/     # 42 个组件
