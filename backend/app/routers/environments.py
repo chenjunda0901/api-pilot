@@ -220,5 +220,7 @@ async def export_env_file(project_id: int, environment_id: int,
         variables = []
     lines = [f"{v.get('key', '')}={v.get('value', '')}" for v in variables if v.get("key")]
     content = "\n".join(lines)
+    from urllib.parse import quote as _urlquote
+
     return PlainTextResponse(content, media_type="text/plain",
-        headers={"Content-Disposition": f"attachment; filename={env.name}.env"})
+        headers={"Content-Disposition": f"attachment; filename=\"env.env\"; filename*=UTF-8''{_urlquote(env.name + '.env')}"})

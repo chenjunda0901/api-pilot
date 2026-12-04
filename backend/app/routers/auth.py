@@ -167,7 +167,7 @@ async def login(
     ip_address = request.client.host if request.client else "unknown"
     user_agent = request.headers.get("user-agent", "unknown")
 
-    async with db.begin():
+    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
         result = await service.login(req, ip_address=ip_address, user_agent=user_agent)
 
     # 将 refresh_token 设置为 httpOnly cookie（防 XSS 盗取）
@@ -216,7 +216,7 @@ async def refresh(
     if not token_str:
         raise_biz(ErrorCodes.AUTH_TOKEN_EXPIRED, "缺少 refresh token")
     service = AuthService(db)
-    async with db.begin():
+    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
         result = await service.refresh(token_str)
     # 旋转后的 refresh_token 也通过 httpOnly cookie 更新
     new_refresh_token = result.get("refresh_token")
@@ -249,7 +249,7 @@ async def logout(
     db: AsyncSession = Depends(get_db),
 ):
     service = AuthService(db)
-    async with db.begin():
+    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
         await service.logout(current_user)
         await revoke_token(db, credentials.credentials)
     return success(message="退出登录成功", delete_cookies=[REFRESH_TOKEN_COOKIE_NAME])
@@ -278,7 +278,7 @@ async def update_me(
     db: AsyncSession = Depends(get_db),
 ):
     service = AuthService(db)
-    async with db.begin():
+    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
         user = await service.update_profile(current_user, req.nickname, req.email)
     return success(
         {
@@ -301,7 +301,7 @@ async def change_password(
     db: AsyncSession = Depends(get_db),
 ):
     service = AuthService(db)
-    async with db.begin():
+    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
         await service.change_password(current_user, req.old_password, req.new_password)
     from app.utils.security_audit import SecurityAudit, SecurityEventType
 
@@ -342,7 +342,7 @@ async def forgot_password(
             }
         )
 
-    async with db.begin():
+    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
         await db.execute(
             delete(RefreshToken).where(
                 RefreshToken.user_id == user.id,
@@ -479,7 +479,7 @@ async def admin_reset_password(
         )
 
     # 更新密码并撤销所有会话
-    async with db.begin():
+    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
         target_user.password_hash = hash_password(req.new_password)
         from app.services.auth_service import AuthService as AuthSvc
 

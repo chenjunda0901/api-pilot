@@ -242,6 +242,7 @@ async def get_import_tree(
 # =============================================================================
 
 
+@import_router.post("/import/preview", summary="导入预览 (v2)", description="解析文件内容并预览可导入项（不写入数据库），自动识别格式")
 async def import_preview_v2(
     project_id: int, request: Request,
     current_user: User = Depends(get_current_user),

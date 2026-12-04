@@ -1928,7 +1928,7 @@ def _parse_curl(text: str) -> tuple[list[dict], list[dict], str | None]:
         elif ch == '"' and not in_single_quote:
             in_double_quote = not in_double_quote
             current += ch
-        elif (ch in ' \\n\\r\\t') and not in_single_quote and not in_double_quote:
+        elif (ch in ' \n\r\t') and not in_single_quote and not in_double_quote:
             if current.strip():
                 args.append(current.strip())
             current = ""

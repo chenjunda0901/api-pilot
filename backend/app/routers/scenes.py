@@ -373,7 +373,7 @@ async def batch_copy_steps(
     if not target_scene:
         raise_biz(ErrorCodes.SCENE_NOT_FOUND, f"目标场景 {scene_id} 不存在或无权访问")
 
-    async with db.begin():
+    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
         service = SceneService(db)
         result = await service.batch_copy_steps(
             scene_id, req.steps, current_user.id, project_id
@@ -395,7 +395,7 @@ async def batch_delete_steps(
     _project: Project = Depends(check_write_access),
 ):
     """批量删除场景步骤"""
-    async with db.begin():
+    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
         service = SceneService(db)
         result = await service.batch_delete_steps(
             scene_id, req.step_ids, current_user.id, project_id

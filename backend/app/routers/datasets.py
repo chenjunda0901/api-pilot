@@ -1,4 +1,5 @@
 import json
+from urllib.parse import quote as _urlquote
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -148,7 +149,8 @@ async def export_dataset(
             content=json_str,
             media_type="application/json",
             headers={
-                "Content-Disposition": f"attachment; filename={dataset.name}.json",
+                # RFC 5987：非 ASCII 名称必须编码，否则 Starlette 编码 latin-1 时抛 UnicodeEncodeError
+                "Content-Disposition": f"attachment; filename=\"dataset.json\"; filename*=UTF-8''{_urlquote(dataset.name + '.json')}",
             },
         )
     else:
@@ -187,6 +189,6 @@ async def export_dataset(
             content=csv_content.encode('utf-8-sig'),  # BOM for Excel compatibility
             media_type="text/csv; charset=utf-8",
             headers={
-                "Content-Disposition": f"attachment; filename={dataset.name}.csv",
+                "Content-Disposition": f"attachment; filename=\"dataset.csv\"; filename*=UTF-8''{_urlquote(dataset.name + '.csv')}",
             },
         )
