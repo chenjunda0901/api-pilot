@@ -1,10 +1,11 @@
 # ============================================================
 # API Pilot 生产部署配置（PostgreSQL + Redis + 多 worker）
-# 使用方式: docker compose -f docker-compose.prod.yml up -d
+# 使用方式: cp .env.production.example .env && docker compose -f docker-compose.prod.yml up -d
 # 前提: 已配置好 .env（SECRET_KEY / CORS / POSTGRES_PASSWORD 等）
 #
 # 单机/演示仍可用 docker-compose.yml（SQLite + 1 worker），
 # 本文件面向多实例、多 worker 的生产形态。
+# 前端容器仅暴露 8080（非 root nginx），TLS 由上游代理终止。
 # ============================================================
 
 services:
@@ -13,13 +14,13 @@ services:
     container_name: api-pilot-postgres
     restart: unless-stopped
     environment:
-      - POSTGRES_USER=${POSTGRES_USER:-apipilot}
+      - POSTGRES_USER=${POSTGRES_USER:-api_pilot}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      - POSTGRES_DB=${POSTGRES_DB:-apipilot}
+      - POSTGRES_DB=${POSTGRES_DB:-api_pilot}
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-apipilot} -d ${POSTGRES_DB:-apipilot}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-api_pilot} -d ${POSTGRES_DB:-api_pilot}"]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -57,7 +58,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-apipilot}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-apipilot}}
+      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://api_pilot:${POSTGRES_PASSWORD}@postgres:5432/api_pilot}
       - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
       - SCENE_MAX_CONCURRENCY=${SCENE_MAX_CONCURRENCY:-4}
       - ENVIRONMENT=production
@@ -89,23 +90,20 @@ services:
       context: .
       dockerfile: Dockerfile.frontend
       args:
+        # 构建期注入 Vite（唯一需要的非敏感配置），不再注入 .env 全量密钥
         - VITE_API_BASE_URL=${VITE_API_BASE_URL:-/api}
     image: api-pilot-frontend:latest
     container_name: api-pilot-frontend
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:8080"
     depends_on:
       backend:
         condition: service_healthy
-    env_file:
-      - .env
     volumes:
       - ./frontend/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./certs:/etc/nginx/certs:ro
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 30s
       timeout: 10s
       retries: 3

@@ -171,15 +171,19 @@ export const useUserStore = defineStore("user", () => {
     }
   }
 
-  async function fetchUserInfo() {
+  async function fetchUserInfo(): Promise<boolean> {
     try {
       const res = await getMe()
       const u = res.data as User
       user.value = u
       safeSetJSON(STORAGE_KEYS.USER, u)
+      return true
     } catch (err) {
       logger.error('[userStore] fetchUserInfo failed:', err)
-      // 失败时不清理 user，保留 localStorage 恢复的状态
+      // 失败时清空登录态，避免路由守卫依据旧 user 误判为已登录
+      user.value = null
+      safeRemove(STORAGE_KEYS.USER)
+      return false
     }
   }
 

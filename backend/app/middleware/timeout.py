@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import os
 from collections.abc import Awaitable, Callable
 
@@ -51,7 +52,7 @@ def _parse_timeout(value: str | None) -> float:
         v = float(value)
     except (TypeError, ValueError):
         return DEFAULT_TIMEOUT_SECONDS
-    if v <= 0:
+    if not math.isfinite(v) or v <= 0:
         return DEFAULT_TIMEOUT_SECONDS
     return min(v, MAX_TIMEOUT_SECONDS)
 

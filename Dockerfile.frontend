@@ -8,6 +8,10 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
+# 构建期注入后端地址（docker-compose build-arg / docker build --build-arg）
+ARG VITE_API_BASE_URL=/api
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+
 # 先复制依赖文件，利用 Docker 缓存层
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 
@@ -36,6 +40,7 @@ RUN chown -R nginx:nginx /usr/share/nginx/html && \
     chown -R nginx:nginx /var/run/nginx.pid
 USER nginx
 
-EXPOSE 80 443
+# 与 frontend/nginx/default.conf 的 listen 端口一致（非 root 监听 8080）
+EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]

@@ -190,13 +190,21 @@ async function _ensureAuthReady(): Promise<boolean> {
       try {
         const { useUserStore } = await import("../stores/userStore")
         const store = useUserStore()
-        await store.fetchUserInfo()
+        const ok = await store.fetchUserInfo()
+        if (!ok) {
+          // 用户信息校验失败：视为未登录，不误报认证就绪
+          _authReady = false
+          _authCheckPromise = null
+          return false
+        }
         // 同步更新 store.accessToken，确保 isTokenReady 计算属性与 memoryToken 一致
         const { getMemoryToken: getMemToken } = await import("../api/request")
         store.setAccessToken(getMemToken())
       } catch (err) {
         logger.error('[router] fetch user info failed:', err)
-        /* 静默失败，用户后续可手动登录 */
+        _authReady = false
+        _authCheckPromise = null
+        return false
       }
       return true
     }
@@ -277,26 +285,16 @@ router.beforeEach(async (to) => {
       try {
         const { useUserStore } = await import("../stores/userStore")
         const store = useUserStore()
-        // 强制调用 fetchUserInfo() 进行实时验证，无论 store.user 是否已有值
-        // 若 session 已过期，API 会返回 401/403，catch 分支会将 actuallyLoggedIn 保持为 false
-        await store.fetchUserInfo()
-        if (store.user) {
-          actuallyLoggedIn = true
-        }
+        // 实时校验：fetchUserInfo 失败时会清空 user 并返回 false，不能依据旧 user 放行
+        actuallyLoggedIn = await store.fetchUserInfo()
       } catch (e: unknown) {
-        // 区分网络错误和认证错误：
-        // - 网络错误（无 response）：用户可能仍处于登录状态，不应清除认证缓存，
-        //   基于内存 token 仍视为已登录，避免网络抖动导致已登录用户看到登录页
-        // - 认证错误（401/403）：session 已失效，清除缓存
-        const errResp = (e as { response?: { status?: number } })?.response
-        if (!errResp) {
-          // 网络故障：内存有 token 则仍视为已登录
-          actuallyLoggedIn = true
-        } else {
-          // 认证失败：清除过期的认证状态，避免后续导航继续使用缓存
-          _authReady = false
-          _authCheckPromise = null
-        }
+        logger.error('[router] auth check fetchUserInfo failed:', e)
+        actuallyLoggedIn = false
+      }
+      if (!actuallyLoggedIn) {
+        // 校验失败：重置认证缓存，避免后续导航继续误用
+        _authReady = false
+        _authCheckPromise = null
       }
       if (actuallyLoggedIn) {
         routeLoading.value = false

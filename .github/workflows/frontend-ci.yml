@@ -72,8 +72,9 @@ jobs:
         run: pnpm run build
 
       - name: 依赖安全审计
-        run: pnpm audit --audit-level high
+        # TODO: 前端依赖存在存量 high/critical 漏洞，清理后再去掉 continue-on-error
         continue-on-error: true
+        run: pnpm audit --audit-level high
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4

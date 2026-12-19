@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { h, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
@@ -85,37 +85,39 @@ export function useToastManager() {
   }
 
   function showToast(toast: ToastItem) {
-    const msg = toast.action
-      ? `${toast.message} <span class="toast-action" style="color:var(--el-color-primary);cursor:pointer;margin-left:8px">${toast.action.label}</span>`
+    let instance: ReturnType<typeof ElMessage> | undefined
+
+    // 纯文本渲染（不接受 HTML 字符串，防止后端 message 注入 XSS）；
+    // 有操作按钮时用 VNode 构造，onClick 直接绑定，避免 querySelector/setInterval 绑错 toast
+    const message = toast.action
+      ? h('span', { class: 'toast-content' }, [
+          h('span', null, toast.message),
+          h(
+            'span',
+            {
+              class: 'toast-action',
+              style: 'color:var(--el-color-primary);cursor:pointer;margin-left:8px',
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation()
+                toast.action?.onClick()
+                instance?.close()
+              },
+            },
+            toast.action.label
+          ),
+        ])
       : toast.message
 
-    const instance = ElMessage({
+    instance = ElMessage({
       type: toast.type,
-      message: msg,
+      message,
       duration: toast.duration,
-      dangerouslyUseHTMLString: true,
+      dangerouslyUseHTMLString: false,
       onClose: () => {
         visible.value = visible.value.filter(v => v.id !== toast.id)
         processQueue()
       },
     })
-
-    // 处理 action 点击
-    if (toast.action) {
-      // 用 MutationObserver 检测 toast 元素挂载后绑定事件
-      const checkInterval = setInterval(() => {
-        const toastEl = document.querySelector('.el-message .toast-action')
-        if (toastEl) {
-          clearInterval(checkInterval)
-          toastEl.addEventListener('click', () => {
-            toast.action?.onClick()
-            instance.close()
-          })
-        }
-      }, 50)
-      // 安全清理
-      setTimeout(() => clearInterval(checkInterval), 5000)
-    }
   }
 
   function dismiss(id: string) {

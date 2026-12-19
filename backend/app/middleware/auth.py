@@ -4,7 +4,7 @@ import re
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy import select
@@ -55,7 +55,17 @@ def decode_token(token: str) -> dict | None:
         return None
 
 
+async def is_token_revoked(db: AsyncSession, payload: dict) -> bool:
+    """检查 JWT payload 对应的 jti 是否已进入吊销黑名单。"""
+    jti = payload.get("jti")
+    if not jti:
+        return False
+    revoked = await db.execute(select(RevokedToken).where(RevokedToken.jti == jti))
+    return revoked.scalar_one_or_none() is not None
+
+
 async def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> User:
@@ -65,16 +75,18 @@ async def get_current_user(
     if payload is None or payload.get("type") != "access":
         raise_biz(ErrorCodes.AUTH_INVALID_TOKEN, "invalid access token")
     # JWT 黑名单检查：token 被吊销后立即失效
-    jti = payload.get("jti")
-    if jti:
-        revoked = await db.execute(select(RevokedToken).where(RevokedToken.jti == jti))
-        if revoked.scalar_one_or_none():
-            raise_biz(ErrorCodes.AUTH_TOKEN_REVOKED, "token has been revoked")
+    if await is_token_revoked(db, payload):
+        raise_biz(ErrorCodes.AUTH_TOKEN_REVOKED, "token has been revoked")
     user_id = int(payload["sub"])
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if user is None:
         raise_biz(ErrorCodes.AUTH_USER_NOT_FOUND)
+    # 供日志中间件读取当前认证用户
+    try:
+        request.state.user_id = user.id
+    except Exception:
+        pass
     # 概率触发过期 token 清理（约每 100 次验证触发一次）
     if random.random() < 0.01:
         try:
@@ -87,6 +99,7 @@ async def get_current_user(
 
 
 async def get_optional_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> User | None:
@@ -97,14 +110,17 @@ async def get_optional_user(
     if payload is None or payload.get("type") != "access":
         return None
     # JWT 黑名单检查
-    jti = payload.get("jti")
-    if jti:
-        revoked = await db.execute(select(RevokedToken).where(RevokedToken.jti == jti))
-        if revoked.scalar_one_or_none():
-            return None
+    if await is_token_revoked(db, payload):
+        return None
     user_id = int(payload["sub"])
     result = await db.execute(select(User).where(User.id == user_id))
-    return result.scalar_one_or_none()
+    user = result.scalar_one_or_none()
+    if user is not None:
+        try:
+            request.state.user_id = user.id
+        except Exception:
+            pass
+    return user
 
 
 async def require_admin(current_user: User = Depends(get_current_user)) -> User:

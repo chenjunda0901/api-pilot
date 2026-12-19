@@ -4,6 +4,14 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'Dockerfile.backend'
+      - 'Dockerfile.frontend'
+      - 'docker-compose*.yml'
+      - '.dockerignore'
+      - '.github/workflows/docker-build.yml'
   workflow_dispatch:
 
 permissions:

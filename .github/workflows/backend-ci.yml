@@ -1,7 +1,7 @@
 # ============================================================
 # API Pilot 后端 CI
 # 触发：push/PR 到 main（仅 backend 或本文件变更）
-# 覆盖：依赖安装 → ruff → 依赖审计 → pytest + 覆盖率门禁 → 启动冒烟
+# 覆盖：依赖安装 → ruff → mypy → bandit → 依赖审计 → pytest + 覆盖率门禁 → 启动冒烟
 # ============================================================
 
 name: Backend CI
@@ -57,20 +57,29 @@ jobs:
           cache: 'pip'
           cache-dependency-path: backend/requirements.txt
 
-      - name: 安装依赖
+      - name: 安装依赖（运行时 + 开发/测试工具）
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt -r requirements-dev.txt
 
       - name: 打印关键版本（便于复现）
-        run: python -V && pip show fastapi sqlalchemy ruff pytest | grep -E "^(Name|Version):"
+        run: python -V && pip show fastapi sqlalchemy ruff pytest mypy bandit | grep -E "^(Name|Version):"
 
       - name: Lint（ruff）
         run: ruff check app tests
 
-      - name: 依赖安全审计（pip-audit）
-        run: pip-audit -r requirements.txt
+      - name: 类型检查（mypy）
+        # 存量 strict 类型错误 1756 条 / 105 文件，暂不阻塞；后续专项清理后再去掉 continue-on-error
         continue-on-error: true
+        run: mypy app
+
+      - name: 安全扫描（bandit）
+        run: bandit -r app -q -ll
+
+      - name: 依赖安全审计（pip-audit）
+        # TODO: 依赖存量已知漏洞清理完成后再去掉 continue-on-error
+        continue-on-error: true
+        run: pip-audit -r requirements.txt
 
       - name: 运行测试（覆盖率门禁 28%，当前基线约 30%）
         run: |

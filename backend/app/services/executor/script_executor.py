@@ -28,8 +28,22 @@ _JS_ENGINE = None
 _JS_ENGINE_NAME = None
 
 
+def _sanitize_subprocess_env() -> None:
+    """在子进程内清除敏感环境变量（Windows spawn 下仅影响当前子进程）。
+
+    子进程执行用户 JS 脚本，不应继承 SECRET_KEY / DATABASE_URL / 各类 TOKEN 等凭据。
+    """
+    import os
+
+    sensitive_markers = ("SECRET", "KEY", "TOKEN", "PASSWORD", "DATABASE")
+    for name in list(os.environ.keys()):
+        upper = name.upper()
+        if any(marker in upper for marker in sensitive_markers):
+            os.environ.pop(name, None)
+
+
 def _get_js_engine():
-    """获取可用的 JS 引擎（懒加载，自动降级）。"""
+    """获取可用的 JS 引擎（懒加载，自动降级；生产环境禁用 js2py）。"""
     global _JS_ENGINE, _JS_ENGINE_NAME
     if _JS_ENGINE is not None:
         return _JS_ENGINE, _JS_ENGINE_NAME
@@ -45,7 +59,15 @@ def _get_js_engine():
     except ImportError:
         logger.warning("QuickJS 不可用，尝试使用 Js2Py 作为备选引擎...")
 
-    # 回退到 Js2Py（纯 Python，跨平台）
+    # 生产环境禁止降级到 Js2Py（历史 RCE），fail-closed
+    from app.config import settings
+
+    if settings.is_production:
+        raise RuntimeError(
+            "生产环境必须安装 quickjs 脚本引擎（已禁用 js2py 降级）"
+        )
+
+    # 回退到 Js2Py（仅开发/测试环境允许）
     try:
         import js2py
 
@@ -124,9 +146,12 @@ def _js_escape(s: str) -> str:
     使用 json.dumps 输出 JS 兼容字符串，天然转义所有特殊字符。
     然后再转义单引号，防止嵌入单引号 JS 字符串时注入。
     """
-    return json.dumps(s, ensure_ascii=False)[1:-1].replace(
-        "'", "\\'"
-    )  # 去掉外层双引号 + 转义单引号
+    return (
+        json.dumps(s, ensure_ascii=False)[1:-1]
+        .replace("'", "\\'")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )  # 去掉外层双引号 + 转义单引号与 JS 行分隔符
 
 
 def _build_pm_js() -> str:
@@ -200,16 +225,10 @@ def _create_request_obj(
 
 def _create_response_obj(response: dict) -> str:
     """创建 JavaScript 中的 pm.response 对象。"""
-    status = response.get("response_status", 0)
-    body_text = response.get("response_body", "")
-    body_text_escaped = (
-        body_text.replace("\\", "\\\\")
-        .replace("'", "\\'")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t")
-    )
-    headers_json = json.dumps(response.get("response_headers", {}))
+    status = int(response.get("response_status", 0) or 0)
+    body_text = str(response.get("response_body", "") or "")
+    body_text_escaped = _js_escape(body_text)
+    headers_json = _js_escape(json.dumps(response.get("response_headers", {})))
     return f"""
 (function() {{
   var resp = this.pm.response;
@@ -235,6 +254,7 @@ def _pre_script_in_subprocess(
 ):
     """在子进程中执行前置脚本（无超时保护，超时由主进程 kill 判断）。"""
     try:
+        _sanitize_subprocess_env()
         variables = args["variables"]
         modified_vars = {}
         console_logs: list[str] = []
@@ -295,12 +315,15 @@ def _pre_script_in_subprocess(
         if is_dirty:
             req_cache_raw = ctx.eval("JSON.stringify(this.pm.request)")
             req_cache = json.loads(req_cache_raw)
+            raw_headers = req_cache.get("_headers") or args["headers"]
+            # 真实请求头（用于后续实际发送，不能被 "***" 污染）
+            actual_headers = raw_headers
             # 脱敏敏感 header，防止 token/cookie 泄漏到报告
             safe_headers = [
                 {**h, "value": "***"}
                 if h.get("key", "").lower() in ("authorization", "cookie", "set-cookie")
                 else h
-                for h in (req_cache.get("_headers") or args["headers"])
+                for h in raw_headers
             ]
             modified_request = {
                 "method": req_cache.get("_method")
@@ -308,6 +331,7 @@ def _pre_script_in_subprocess(
                 or args["method"],
                 "path": req_cache.get("_url") or args["path"],
                 "headers": safe_headers,
+                "headers_actual": actual_headers,
                 "params": req_cache.get("_params") or args["params"],
                 "body": req_cache.get("_body") or args["body"],
                 "auth": req_cache.get("_auth") or args["auth"],
@@ -337,6 +361,7 @@ def _post_script_in_subprocess(
 ):
     """在子进程中执行后置脚本。"""
     try:
+        _sanitize_subprocess_env()
         variables = args["variables"]
         extracted = {}
         console_logs: list[str] = []
@@ -396,7 +421,8 @@ def _post_script_in_subprocess(
 
 
 def _run_with_limits(func, args, result_queue, timeout_ms):
-    """子进程入口：先设置资源限制，再执行目标函数。"""
+    """子进程入口：先设置资源限制并清理敏感环境，再执行目标函数。"""
+    _sanitize_subprocess_env()
     _set_limits()
     func(args, result_queue, timeout_ms)
 

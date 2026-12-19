@@ -1,3 +1,11 @@
 #!/bin/sh
-npx --prefix frontend lint-staged --allow-empty
-cd backend && ruff check --fix . 2>/dev/null || exit 0
+# 任何一步失败都必须阻断提交（set -e，不再用 || exit 0 吞错）
+set -e
+
+cd "$(dirname "$0")/.."
+
+# 前端 lint-staged（lint-staged 安装在 frontend，配置在仓库根 .lintstagedrc）
+pnpm --dir frontend exec lint-staged --allow-empty
+
+# 后端 ruff 检查/自动修复
+(cd backend && ruff check --fix .)

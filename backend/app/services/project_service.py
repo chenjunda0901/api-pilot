@@ -135,10 +135,19 @@ class ProjectService:
         self, project_id: int, req: ProjectUpdate, user: User
     ) -> Project:
         from app.services.permission_service import PermissionService
+        permission = PermissionService(self.db)
         # 需要写权限（editor 及以上）
-        project = await PermissionService(self.db).check_project_access(
+        project = await permission.check_project_access(
             project_id, user, require_write=True
         )
+        # 修改可见性（is_public）属于敏感操作，仅 owner/admin 允许
+        if req.is_public is not None and req.is_public != project.is_public:
+            role = user.role if user.role == "admin" else await permission.get_project_role(project_id, user)
+            if role not in ("admin", "owner"):
+                raise_biz(
+                    ErrorCodes.PROJECT_FORBIDDEN,
+                    "修改项目可见性需要 owner 或 admin 角色",
+                )
         if req.name:
             # 检查项目名称是否已被其他项目使用（同用户下不可重复，与创建逻辑一致）
             dup = await self.db.execute(
@@ -163,11 +172,21 @@ class ProjectService:
         from app.services.permission_service import PermissionService
         from app.services.transaction import transaction_scope
 
-        project = await PermissionService(self.db).check_project_access(
+        permission = PermissionService(self.db)
+        project = await permission.check_project_access(
             project_id, user, require_write=True
         )
+        # 删除项目属于管理操作：仅 owner/admin 允许（系统 admin 直接放行）
+        role = user.role if user.role == "admin" else await permission.get_project_role(project_id, user)
+        if role not in ("admin", "owner"):
+            raise_biz(ErrorCodes.PROJECT_FORBIDDEN, "删除项目需要 owner 或 admin 角色")
+
+        # 仅统计该项目所有者名下的项目数，避免误用操作者本人项目数
         count = await self.db.scalar(
-            select(func.count(Project.id)).where(Project.created_by == user.id)
+            select(func.count(Project.id)).where(
+                Project.created_by == project.created_by,
+                Project.global_demo == 0,
+            )
         )
         if count <= 1:
             raise_biz(ErrorCodes.PROJECT_FORBIDDEN, "不能删除最后一个项目")

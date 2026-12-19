@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 
@@ -193,8 +193,8 @@ class HTTPClient:
                 pool=5.0,
             ),
             limits=limits,
-            follow_redirects=True,
-            max_redirects=5,
+            # 重定向由 request() 手动逐跳校验，禁止 httpx 自动跟随
+            follow_redirects=False,
         )
     
     async def request(
@@ -232,18 +232,50 @@ class HTTPClient:
         
         async def _do_request():
             try:
-                response = await self._client.request(
-                    method=method,
-                    url=url,
-                    headers=headers,
-                    params=params,
-                    json=json,
-                    data=data,
-                    files=files,
-                    content=content,
-                    timeout=timeout or self.timeout,
-                )
-                
+                current_url = url
+                current_method = method
+                req_kwargs: dict[str, Any] = {
+                    "headers": headers,
+                    "params": params,
+                    "json": json,
+                    "data": data,
+                    "files": files,
+                    "content": content,
+                }
+                # 手动逐跳校验重定向：最多 5 跳，每跳都过 SSRF 白名单校验
+                for hop in range(6):
+                    response = await self._client.request(
+                        method=current_method,
+                        url=current_url,
+                        timeout=timeout or self.timeout,
+                        **req_kwargs,
+                    )
+                    if response.status_code not in (301, 302, 303, 307, 308):
+                        break
+                    location = response.headers.get("location")
+                    if not location:
+                        break
+                    if hop >= 5:
+                        raise HTTPClientError(
+                            "重定向次数过多（最多 5 跳）", status_code=502
+                        )
+                    next_url = urljoin(current_url, location)
+                    try:
+                        validate_request_url(next_url)
+                    except ValueError as e:
+                        raise HTTPClientError(str(e), status_code=403)
+                    if (
+                        response.status_code in (301, 302, 303)
+                        and current_method.upper() not in ("GET", "HEAD")
+                    ):
+                        current_method = "GET"
+                        req_kwargs["json"] = None
+                        req_kwargs["data"] = None
+                        req_kwargs["files"] = None
+                        req_kwargs["content"] = None
+                    req_kwargs["params"] = None
+                    current_url = next_url
+
                 # 根据状态码判断是否需要重试
                 if response.status_code >= 500:
                     raise RetryableError(
@@ -253,7 +285,9 @@ class HTTPClient:
                 
                 self.circuit_breaker.record_success()
                 return response
-                
+
+            except HTTPClientError:
+                raise
             except (httpx.TimeoutException, httpx.ConnectError, RetryableError):
                 self.circuit_breaker.record_failure()
                 raise

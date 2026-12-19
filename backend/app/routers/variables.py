@@ -62,15 +62,11 @@ def _get_fernet():
 
 
 def _encrypt_value(value: str) -> str:
-    """加密变量值。"""
+    """加密变量值。加密失败时直接抛错拒写（fail-closed，禁止明文落库）。"""
     if not value:
         return value
-    try:
-        f = _get_fernet()
-        return f.encrypt(value.encode()).decode()
-    except Exception:
-        # 加密失败时保留明文（降级处理）
-        return value
+    f = _get_fernet()
+    return f.encrypt(value.encode()).decode()
 
 
 def _decrypt_value(encrypted: str) -> str:

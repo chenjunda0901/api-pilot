@@ -3,7 +3,7 @@ import i18n from '@/i18n'
 import router from '@/router'
 import { logger } from '@/utils/logger'
 import { globalRequestDeduplicator } from '@/composables/useRequestDeduplicator'
-import { retryWithBackoff, isRetryableError } from '@/utils/retry'
+import { isRetryableError } from '@/utils/retry'
 import { globalToastManager } from '@/composables/useToastManager'
 
 const request = axios.create({
@@ -108,6 +108,9 @@ function isTokenExpiringSoon(): boolean {
     return false
   }
 }
+
+const PROACTIVE_REFRESH_THROTTLE_MS = 30000
+let lastProactiveRefreshAt = 0
 
 /**
  * 主动刷新 Token（带重试）。
@@ -283,8 +286,9 @@ request.interceptors.request.use((config) => {
     config.headers.Authorization = 'Bearer ' + token
   }
   // 12.3: Token 过期前主动刷新（5 分钟内过期）
-  // 非阻塞调用，不阻塞当前请求
-  if (isTokenExpiringSoon()) {
+  // 非阻塞调用，不阻塞当前请求；全局节流，避免每个请求都触发刷新
+  if (isTokenExpiringSoon() && Date.now() - lastProactiveRefreshAt > PROACTIVE_REFRESH_THROTTLE_MS) {
+    lastProactiveRefreshAt = Date.now()
     proactiveRefresh().catch((err) => { logger.error('[request] proactive refresh failed:', err) })
   }
   // 请求去重 cacheKey 注入（仅幂等请求）
@@ -305,8 +309,8 @@ request.interceptors.response.use(
     // validateStatus: () => true 导致所有响应都流入这里，2xx 走正常流程，非 2xx 走错误处理
     if (response.status >= 200 && response.status < 300) {
       if (isTokenExpiringSoon()) {
+        // 刷新仅在请求拦截器统一节流触发，这里只通知 UI 层（避免双重 refresh）
         window.dispatchEvent(new CustomEvent("session-expiring"))
-        refreshToken().catch(() => { })
       }
       return response.data
     }
@@ -343,14 +347,20 @@ request.interceptors.response.use(
 	    const httpMethod = (method || '').toLowerCase()
 	    const isIdempotent = ['get', 'head', 'options'].includes(httpMethod)
 	    const retryCount = (err.config?._retryCount as number) || 0
-	    if (retryCount < 3 && ((isIdempotent && isRetryableError(err)) || isRetryableError(err))) {
+	    // 非幂等写请求仅网络错误/超时可重试，避免重复写
+	    const isNetworkError = !err.response || !!(
+	      err.code === 'ECONNABORTED' || err.code === 'ERR_NETWORK' ||
+	      err.message?.includes('Network Error') || err.message?.includes('timeout')
+	    )
+	    const shouldRetry = isIdempotent ? isRetryableError(err) : isNetworkError
+	    if (retryCount < 3 && shouldRetry) {
 	      const config = err.config
 	      if (config) {
 	        config._retryCount = retryCount + 1
-	        return retryWithBackoff(
-	          () => request(config),
-	          { maxRetries: 3 - retryCount, baseDelay: 1000, retryOn: isRetryableError }
-	        )
+	        // 指数退避后重发原请求（单层重试，不再嵌套 retryWithBackoff 造成双倍重试）
+	        const delay = Math.min(1000 * Math.pow(2, retryCount) + Math.random() * 300, 5000)
+	        await new Promise(resolve => setTimeout(resolve, delay))
+	        return request(config)
 	      }
 	    }
 
@@ -400,8 +410,9 @@ request.interceptors.response.use(
       if (!hasAccessToken && !hasRefreshToken) {
         if (isWriteRequest(method)) {
           globalToastManager.show({ type: 'warning', message: '请先登录' })
+          // 跳转登录页并 reject，避免调用方 loading 永久挂起
           void router.push({ path: '/login', query: { redirect: window.location.pathname + window.location.search } })
-          return new Promise<never>(() => {})
+          return Promise.reject(err)
         }
         // 读操作：静默拒绝，由页面层自行处理（显示空状态等）
         return Promise.reject(err)

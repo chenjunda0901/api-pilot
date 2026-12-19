@@ -177,12 +177,12 @@ async def update_global_config(project_id: int, req: GlobalConfigUpdate, current
     return success(message="全局配置已更新")
 
 
-@router.post("/{project_id}/global-variables", summary="添加/更新全局变量", description="添加或更新单个全局变量（仅需读权限）")
+@router.post("/{project_id}/global-variables", summary="添加/更新全局变量", description="添加或更新单个全局变量（需要写权限）")
 async def upsert_global_variable(project_id: int, req: GlobalVariableUpsert,
     current_user: User = Depends(get_current_user),
-    _project: Project = Depends(check_read_access),
+    _project: Project = Depends(check_write_access),
     db: AsyncSession = Depends(get_db)):
-    """添加或更新单个全局变量。此端点仅需读权限，用于 API 测试时保存提取的变量。"""
+    """添加或更新单个全局变量。需要项目写权限（种子演示项目只读）。"""
     import json
     project = await db.get(Project, project_id)
     if not project:

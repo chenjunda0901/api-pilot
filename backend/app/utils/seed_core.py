@@ -373,7 +373,8 @@ async def _normalize_private_copy_seed_flags(db: AsyncSession) -> None:
     for table_name in direct_tables:
         result = await db.execute(
             text(
-                f"UPDATE {table_name} SET is_seed = 0 "
+                # table_name 来自本文件内置常量白名单，无外部输入
+                f"UPDATE {table_name} SET is_seed = 0 "  # nosec B608
                 f"WHERE project_id IN (SELECT id FROM projects WHERE global_demo = 0) "
                 f"AND is_seed != 0"
             )
@@ -387,7 +388,8 @@ async def _normalize_private_copy_seed_flags(db: AsyncSession) -> None:
     for table_name in indirect_tables:
         result = await db.execute(
             text(
-                f"UPDATE {table_name} SET is_seed = 0 "
+                # table_name 来自本文件内置常量白名单，无外部输入
+                f"UPDATE {table_name} SET is_seed = 0 "  # nosec B608
                 f"WHERE scene_id IN ("
                 f"  SELECT id FROM test_scenes "
                 f"  WHERE project_id IN (SELECT id FROM projects WHERE global_demo = 0)"
@@ -758,7 +760,8 @@ async def copy_project_to_user(
             old_rpt_steps = (
                 await db.execute(
                     text(
-                        f"SELECT id, report_id, scene_step_id, scene_id, api_id, sort_order, status, duration, request_url, request_method, request_headers, request_body, response_status, response_headers, response_body, assertions, error_message FROM report_steps WHERE report_id IN ({rids_str}) ORDER BY id"
+                        # rids_str 为上一段查询得到的整数 id 拼接
+                        f"SELECT id, report_id, scene_step_id, scene_id, api_id, sort_order, status, duration, request_url, request_method, request_headers, request_body, response_status, response_headers, response_body, assertions, error_message FROM report_steps WHERE report_id IN ({rids_str}) ORDER BY id"  # nosec B608
                     )
                 )
             ).all()

@@ -92,7 +92,8 @@ class TemplateEngine:
             from jinja2 import Environment, StrictUndefined
         except ImportError as exc:  # pragma: no cover
             raise TemplateError("未安装 jinja2") from exc
-        self.env = Environment(
+        # 仅渲染 JSON/API 模板，不走浏览器 HTML，autoescape 由调用方按需开启
+        self.env = Environment(  # nosec B701
             autoescape=autoescape,
             undefined=StrictUndefined,
             enable_async=enable_async,

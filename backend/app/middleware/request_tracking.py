@@ -25,8 +25,12 @@ class RequestTrackingMiddleware(BaseHTTPMiddleware):
     """请求追踪中间件"""
 
     async def dispatch(self, request: Request, call_next):
-        # 生成或复用 request_id
-        request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:16]
+        # 生成或复用 request_id（不覆盖外层中间件已设置的值）
+        request_id = (
+            getattr(request.state, "request_id", None)
+            or request.headers.get("X-Request-ID")
+            or uuid.uuid4().hex[:16]
+        )
         request.state.request_id = request_id
 
         # 记录请求开始

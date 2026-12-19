@@ -94,8 +94,12 @@ class StructuredRequestLoggingMiddleware(BaseHTTPMiddleware):
 
         # 注入 trace_id
         trace_id = TraceContext.from_headers(dict(request.headers))
-        # 取 request_id（由 RequestTrackingMiddleware 设置过或自己生成）
-        request_id = request.headers.get("X-Request-ID") or trace_id
+        # 优先复用外层/已有 request_id，避免覆盖；否则用 trace_id 兜底
+        request_id = (
+            getattr(request.state, "request_id", None)
+            or request.headers.get("X-Request-ID")
+            or trace_id
+        )
         request.state.request_id = request_id
         request.state.trace_id = trace_id
 
@@ -110,7 +114,6 @@ class StructuredRequestLoggingMiddleware(BaseHTTPMiddleware):
             )
         else:
             bound = logger
-        user_id = _resolve_user_id(request)
 
         if not skip:
             bound.info("request_start")
@@ -120,6 +123,8 @@ class StructuredRequestLoggingMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)
         except Exception:
             elapsed_ms = (time.perf_counter() - start) * 1000
+            # 认证依赖执行后 request.state.user_id 才可用
+            user_id = _resolve_user_id(request)
             if not skip:
                 bound.error(
                     "request_failed: unhandled exception (%.0fms) [user=%s]\n%s",
@@ -129,6 +134,8 @@ class StructuredRequestLoggingMiddleware(BaseHTTPMiddleware):
 
         elapsed_ms = (time.perf_counter() - start) * 1000
         status = response.status_code
+        # 认证依赖执行后 request.state.user_id 才可用
+        user_id = _resolve_user_id(request)
         # 注入 trace_id / request_id
         response.headers["X-Trace-Id"] = trace_id
         response.headers["X-Request-ID"] = request_id

@@ -185,13 +185,34 @@ class Settings:
     # 生成方式: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
     FERNET_KEY_ENV_VAR: str = "FERNET_ENCRYPTION_KEY"
 
-    # 变量加密密钥（Fernet 对称加密），基于 SECRET_KEY 派生
+    # 变量加密密钥（Fernet 对称加密）
+    # 优先读取 FERNET_ENCRYPTION_KEY 环境变量；development 可回退到从 SECRET_KEY 派生
+    # 并打印警告；production 未配置直接报错（fail-closed，不静默生成临时密钥）。
+    _fernet_warned: bool = False
+
     @property
     def FERNET_KEY(self) -> str:
-        """从 SECRET_KEY 派生 Fernet 兼容密钥（base64 编码的 32 字节）。"""
+        """获取 Fernet 兼容密钥（base64 编码的 32 字节）。"""
         import base64
         import hashlib
 
+        env_key = os.getenv(self.FERNET_KEY_ENV_VAR, "").strip()
+        if env_key:
+            return env_key
+
+        if self.is_production:
+            raise RuntimeError(
+                f"生产环境必须设置环境变量 {self.FERNET_KEY_ENV_VAR}"
+                "（32 字节 URL-safe base64 Fernet 密钥）"
+            )
+
+        if not Settings._fernet_warned:
+            Settings._fernet_warned = True
+            logger.warning(
+                "%s 未设置，开发环境回退为从 SECRET_KEY 派生 Fernet 密钥；"
+                "生产环境必须显式配置",
+                self.FERNET_KEY_ENV_VAR,
+            )
         key_bytes = hashlib.sha256(self.SECRET_KEY.encode()).digest()
         return base64.urlsafe_b64encode(key_bytes).decode()
 

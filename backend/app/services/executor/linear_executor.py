@@ -1146,10 +1146,11 @@ class LinearExecutor:
                     and case_info["api_id"] in api_defs
                 ):
                     path = api_defs[case_info["api_id"]][1]
+            step_query_params = safe_json_load(step.query_params, [])
             url = build_url(
                 base_url,
                 path,
-                safe_json_load(step.query_params, []),
+                step_query_params,
                 variables,
             )
 
@@ -1246,16 +1247,23 @@ class LinearExecutor:
                                 modified_request = pre_result["modified_request"]
                                 method = modified_request.get("method", method)
                                 path = modified_request.get("path", path)
-                                if modified_request.get("headers"):
-                                    headers_list_updated = modified_request["headers"]
+                                # 真实请求头（脱敏后的 "***" 只用于报告，不能发往真实请求）
+                                headers_list_updated = (
+                                    modified_request.get("headers_actual")
+                                    or modified_request.get("headers")
+                                )
+                                if headers_list_updated:
                                     headers = build_headers(
                                         headers_list_updated, env_headers, variables
                                     )
-                                if modified_request.get("params"):
+                                if modified_request.get("params") or modified_request.get(
+                                    "path"
+                                ):
                                     url = build_url(
                                         base_url,
                                         path,
-                                        modified_request["params"],
+                                        modified_request.get("params")
+                                        or step_query_params,
                                         variables,
                                     )
                                 if modified_request.get("body"):
@@ -1294,6 +1302,26 @@ class LinearExecutor:
                         await asyncio.sleep(wait)
                 elif wait and wait > 0:
                     await asyncio.sleep(wait / 1000.0)  # ms to seconds
+
+                # 前置脚本可能改写 URL/params，发送前对最终 URL 再校验一遍（SSRF 防护）
+                try:
+                    await validate_request_url(url)
+                except ValueError as e:
+                    duration = time.time() - start
+                    return {
+                        "status": "failed",
+                        "duration": duration,
+                        "request_url": url,
+                        "request_method": method,
+                        "response_status": 0,
+                        "error_message": str(e),
+                        "request_headers": dict(headers),
+                        "request_body": body_report_report,
+                        "response_headers": {},
+                        "response_body": "",
+                        "assertions": [],
+                        "extracted": {},
+                    }
 
                 request_headers_snapshot = dict(headers)
                 # asyncio.timeout 强制终止超时请求（防止慢请求挂起整个执行流）

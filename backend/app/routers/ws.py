@@ -7,7 +7,7 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 
 from app.database import async_session_factory
-from app.middleware.auth import decode_token
+from app.middleware.auth import decode_token, is_token_revoked
 from app.models.project import Project
 from app.models.project_member import ProjectMember
 from app.models.test_report import TestReport
@@ -52,6 +52,11 @@ async def websocket_report_progress(
         return
 
     async with async_session_factory() as db:
+        # JWT 黑名单检查：已吊销的 token 不允许建立 WebSocket
+        if await is_token_revoked(db, payload):
+            await websocket.close(code=4001, reason="Token revoked")
+            return
+
         report_result = await db.execute(select(TestReport).where(TestReport.id == report_id))
         report = report_result.scalar_one_or_none()
         if not report:

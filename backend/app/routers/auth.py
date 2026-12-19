@@ -322,55 +322,52 @@ async def change_password(
 async def forgot_password(
     req: ForgotPasswordRequest, request: Request, db: AsyncSession = Depends(get_db)
 ):
+    import asyncio
+    import time
+
+    started = time.perf_counter()
     service = AuthService(db)
     user = await service.get_user_by_username(req.username)
 
-    # 统一返回消息，防止用户信息泄露
+    # 统一响应消息与结构，防止用户名枚举
     unified_message = "如果账号存在，重置码已生成"
+    # 无论用户是否存在都生成同格式随机码，避免响应内容差异暴露账号存在性
+    code = secrets.token_hex(RESET_CODE_BYTES)
 
-    if not user:
-        # 账号不存在时，延迟一小段时间再返回，防止时序攻击
-        import asyncio
-
-        await asyncio.sleep(0.5)
-        # 返回与成功时一致的 JSON 结构，防止用户名枚举
-        return success(
-            {
-                "reset_code": "0" * (RESET_CODE_BYTES * 2),
-                "expires_in": RESET_CODE_TTL_MINUTES * 60,
-                "message": unified_message,
-            }
-        )
-
-    async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启，不能再 begin()
-        await db.execute(
-            delete(RefreshToken).where(
-                RefreshToken.user_id == user.id,
-                RefreshToken.purpose == "password_reset",
+    if user:
+        async with db.begin_nested():  # SAVEPOINT：共享 session 事务已由鉴权查询开启
+            await db.execute(
+                delete(RefreshToken).where(
+                    RefreshToken.user_id == user.id,
+                    RefreshToken.purpose == "password_reset",
+                )
             )
-        )
 
-        code = secrets.token_hex(RESET_CODE_BYTES)
-        db.add(
-            RefreshToken(
-                user_id=user.id,
-                token=f"password-reset:{user.id}:{datetime.now(UTC).timestamp()}",
-                expires_at=datetime.now(UTC)
-                + timedelta(minutes=RESET_CODE_TTL_MINUTES),
-                is_revoked=False,
-                purpose="password_reset",
-                reset_code_hash=hash_password(code),
-                reset_attempts=0,
+            code = secrets.token_hex(RESET_CODE_BYTES)
+            db.add(
+                RefreshToken(
+                    user_id=user.id,
+                    token=f"password-reset:{user.id}:{datetime.now(UTC).timestamp()}",
+                    expires_at=datetime.now(UTC)
+                    + timedelta(minutes=RESET_CODE_TTL_MINUTES),
+                    is_revoked=False,
+                    purpose="password_reset",
+                    reset_code_hash=hash_password(code),
+                    reset_attempts=0,
+                )
             )
-        )
 
-    # 任何环境都不返回完整的明文重置码，仅返回前4位用于人工核对
     masked_code = code[:4] + "*" * (len(code) - 4)
+    # 统一耗时下限，消除存在/不存在用户之间的时序差异
+    elapsed = time.perf_counter() - started
+    if elapsed < 0.5:
+        await asyncio.sleep(0.5 - elapsed)
+
     return success(
         {
             "reset_code": masked_code,
             "expires_in": RESET_CODE_TTL_MINUTES * 60,
-            "message": "重置码已生成，10分钟内有效",
+            "message": unified_message,
         }
     )
 

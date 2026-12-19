@@ -86,7 +86,22 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS: 从环境变量读取允许的域名，逗号分隔，默认允许所有来源（开发环境）
+# 请求追踪中间件（整合性能监控：耗时记录 + 慢请求告警 + 静态资源过滤）
+app.add_middleware(RequestTrackingMiddleware)
+
+# 阶段 4 增强：结构化请求日志（trace_id 注入 + 完整请求生命周期日志）
+app.add_middleware(StructuredRequestLoggingMiddleware)
+
+# 阶段 4 增强：幂等性中间件（POST/PUT/PATCH/DELETE 写操作）
+app.add_middleware(IdempotencyMiddleware)
+
+# 阶段 4 增强：请求级超时（默认 30s，X-Request-Timeout 头可覆盖）
+app.add_middleware(RequestTimeoutMiddleware)
+
+# 可观测性：Prometheus HTTP 指标
+app.add_middleware(MetricsMiddleware)
+
+# CORS 必须最后 add（LIFO → 最外层），确保超时 504 / 幂等 409 / 异常响应也带 CORS 头
 _cors_origins_str = settings.CORS_ORIGINS
 _cors_allow_origins = (
     ["*"]
@@ -106,6 +121,9 @@ app.add_middleware(
         "Accept",
         "X-Requested-With",
         "X-Request-ID",
+        "Idempotency-Key",
+        "X-Request-Timeout",
+        "X-Trace-Id",
     ],
 )
 if not _cors_allow_creds:
@@ -116,22 +134,6 @@ else:
     logger.info(
         "CORS: restricted origins=%s with credentials enabled", _cors_allow_origins
     )
-
-# 请求追踪中间件（整合性能监控：耗时记录 + 慢请求告警 + 静态资源过滤）
-app.add_middleware(RequestTrackingMiddleware)
-
-# 阶段 4 增强：结构化请求日志（trace_id 注入 + 完整请求生命周期日志）
-app.add_middleware(StructuredRequestLoggingMiddleware)
-
-# 阶段 4 增强：幂等性中间件（POST/PUT/PATCH/DELETE 写操作）
-# 注意：add_middleware 是 LIFO，逆序包裹；放在最外层意味着最先生效
-app.add_middleware(IdempotencyMiddleware)
-
-# 阶段 4 增强：请求级超时（默认 30s，X-Request-Timeout 头可覆盖）
-app.add_middleware(RequestTimeoutMiddleware)
-
-# 可观测性：Prometheus HTTP 指标（最外层，超时/异常响应也能被统计）
-app.add_middleware(MetricsMiddleware)
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)

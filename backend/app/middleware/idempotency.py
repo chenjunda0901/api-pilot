@@ -97,9 +97,19 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
         body = await request.body()
         fingerprint = _fingerprint_request(request.method, request.url.path, body)
 
+        # 存储 key 拼上用户标识（Authorization 头 sha256 前 16 位）+ method + path，
+        # 防止跨用户撞 key 导致响应泄露
+        auth_value = request.headers.get("authorization", "")
+        user_tag = (
+            hashlib.sha256(auth_value.encode("utf-8")).hexdigest()[:16]
+            if auth_value
+            else "anonymous"
+        )
+        store_key = f"{key}:{user_tag}:{request.method}:{request.url.path}"
+
         # 原子检查并设置（防止 TOCTOU 竞态）
         try:
-            is_new, cached = await self.store.aget_or_set(key, fingerprint)
+            is_new, cached = await self.store.aget_or_set(store_key, fingerprint)
         except IdempotencyError:
             # 同一 key 关联不同 body：拒绝
             return JSONResponse(
@@ -142,7 +152,15 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
             request.scope["receive"] = receive
         except (AttributeError, KeyError):
             pass
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            # 异常路径必须回收占位，避免 60s 内重试读到 status_code=0 的占位
+            try:
+                await self.store.adelete(store_key)
+            except Exception:
+                logger.warning("回收幂等占位失败 key=%s", key[:16])
+            raise
 
         # 只缓存 2xx 成功的写操作结果；4xx/5xx 仍允许重试
         if 200 <= response.status_code < 300:
@@ -152,7 +170,7 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                 resp_body += chunk
             content_type = response.headers.get("content-type", "application/json")
             await self.store.aset(
-                key,
+                store_key,
                 {
                     "status_code": response.status_code,
                     "body": resp_body,
@@ -173,4 +191,9 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                 media_type=content_type,
             )
 
+        # 非 2xx（4xx/5xx）：回收占位，允许客户端用同一 key 重试
+        try:
+            await self.store.adelete(store_key)
+        except Exception:
+            logger.warning("回收幂等占位失败 key=%s", key[:16])
         return response

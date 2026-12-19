@@ -73,10 +73,14 @@ jobs:
         working-directory: frontend
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: 启动前端（8081，与 playwright.config.ts 的 baseURL 对齐）
+      - name: 构建前端（生产构建）
+        working-directory: frontend
+        run: pnpm run build
+
+      - name: 启动前端（vite preview 托管生产构建，8081 与 playwright.config.ts 的 baseURL 对齐）
         working-directory: frontend
         run: |
-          nohup pnpm run dev --port 8081 > /tmp/frontend.log 2>&1 &
+          nohup pnpm exec vite preview --host 127.0.0.1 --port 8081 --strictPort > /tmp/frontend.log 2>&1 &
           for i in $(seq 1 30); do
             curl -fsS http://127.0.0.1:8081/ && break
             sleep 2
