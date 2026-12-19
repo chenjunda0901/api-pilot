@@ -85,8 +85,6 @@ export function useToastManager() {
   }
 
   function showToast(toast: ToastItem) {
-    let instance: ReturnType<typeof ElMessage> | undefined
-
     // 纯文本渲染（不接受 HTML 字符串，防止后端 message 注入 XSS）；
     // 有操作按钮时用 VNode 构造，onClick 直接绑定，避免 querySelector/setInterval 绑错 toast
     const message = toast.action
@@ -108,7 +106,7 @@ export function useToastManager() {
         ])
       : toast.message
 
-    instance = ElMessage({
+    const instance = ElMessage({
       type: toast.type,
       message,
       duration: toast.duration,

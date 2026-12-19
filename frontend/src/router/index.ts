@@ -281,7 +281,7 @@ router.beforeEach(async (to) => {
     if (memoryToken) {
       // 有内存 token：通过实时 API 调用验证 session 是否仍然有效
       // 避免仅依赖 _authReady 缓存或 localStorage 残留数据导致误判
-      let actuallyLoggedIn = false
+      let actuallyLoggedIn: boolean
       try {
         const { useUserStore } = await import("../stores/userStore")
         const store = useUserStore()
