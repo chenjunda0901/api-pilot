@@ -173,7 +173,6 @@ def configure_logging(json_format: bool = True, level: str = "INFO"):
 
     # 阶段 4：注册 trace_id 过滤器，使所有日志自动带 trace_id
     try:
-        from app.utils.logging import TraceContextFilter
         for name in ("api_pilot", "api_pilot.request", "api_pilot.request_log",
                       "api_pilot.db", "api_pilot.timeout",
                       "api_pilot.idempotency", "api_pilot.routers.import_export",
