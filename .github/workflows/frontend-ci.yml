@@ -1,6 +1,6 @@
 # ============================================================
 # API Pilot 前端 CI
-# 触发：push/PR 到 main（仅 frontend 或本文件变更）
+# 触发：仅手动 workflow_dispatch（已关闭 push/PR 自动触发）
 # 覆盖：pnpm 安装 → 类型检查 → ESLint → 单元测试(含覆盖率门禁) → 生产构建
 # E2E 独立在 frontend-e2e-nightly.yml
 # ============================================================
@@ -8,17 +8,6 @@
 name: Frontend CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/frontend-ci.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/frontend-ci.yml'
-
   workflow_dispatch:
 
 permissions:

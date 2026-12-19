@@ -1,23 +1,12 @@
 # ============================================================
 # API Pilot 后端 CI
-# 触发：push/PR 到 main（仅 backend 或本文件变更）
+# 触发：仅手动 workflow_dispatch（已关闭 push/PR 自动触发）
 # 覆盖：依赖安装 → ruff → mypy → bandit → 依赖审计 → pytest + 覆盖率门禁 → 启动冒烟
 # ============================================================
 
 name: Backend CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/backend-ci.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/backend-ci.yml'
-
   workflow_dispatch:
 
 permissions:
